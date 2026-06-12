@@ -16,6 +16,17 @@ STRATEGY_LABELS = {
 }
 
 
+def strategy_label(strategy_cfg: dict) -> str:
+    """
+    Human-readable label for a strategy config. Composite strategies are rendered as
+    their sub-strategy labels joined with '+' (e.g. "BatchNorm + Residual").
+    """
+    target = strategy_cfg["_target_"].split(".")[-1]
+    if target == "CompositeStrategy":
+        return " + ".join(strategy_label(sub) for sub in strategy_cfg["strategies"])
+    return STRATEGY_LABELS.get(target, target)
+
+
 def run_record(run: "wandb.apis.public.Run") -> dict | None:
     """
     Extract a flat record (dataset, architecture, strategy, depth, seed, summary metrics)
@@ -24,11 +35,10 @@ def run_record(run: "wandb.apis.public.Run") -> dict | None:
     config = run.config
     try:
         network = config["model"]["network"]
-        strategy_target = network["strategy"]["_target_"]
         record = {
             "dataset": config["task_name"],
             "arch": network["conv_type"],
-            "strategy": STRATEGY_LABELS.get(strategy_target.split(".")[-1], strategy_target.split(".")[-1]),
+            "strategy": strategy_label(network["strategy"]),
             "depth": network["num_layers"],
             "seed": config.get("seed", None),
             "run": run,

@@ -8,6 +8,7 @@ from graph_overparam.networks import GraphNetwork
 from graph_overparam.networks.graph import CONV_TYPES
 from graph_overparam.oversmoothing import (
     BatchNormStrategy,
+    CompositeStrategy,
     JumpingKnowledgeStrategy,
     NoStrategy,
     ResidualStrategy,
@@ -87,6 +88,38 @@ def test_strategies_at_various_depths(num_layers, strategy_cls):
         strategy=strategy_cls(),
     )
     assert network(data).shape == (data.num_nodes, NUM_CLASSES)
+
+
+@pytest.mark.parametrize("other_cls", [ResidualStrategy, UNetSkipStrategy, JumpingKnowledgeStrategy, SBPStrategy])
+def test_batchnorm_composes_with_other_strategies(other_cls):
+    data = make_node_graph()
+    strategy = CompositeStrategy([BatchNormStrategy(), other_cls()])
+    network = GraphNetwork(
+        in_channels=IN_CHANNELS,
+        out_channels=NUM_CLASSES,
+        hidden_channels=16,
+        num_layers=4,
+        strategy=strategy,
+    )
+    # the composite still contains a BatchNorm with per-layer norms
+    assert any(isinstance(m, BatchNormStrategy) for m in strategy.strategies)
+    out = network(data)
+    assert out.shape == (data.num_nodes, NUM_CLASSES)
+    out.sum().backward()
+
+
+def test_composite_width_multiplier_propagates_to_decoder():
+    strategy = CompositeStrategy([BatchNormStrategy(), JumpingKnowledgeStrategy(mode="cat")])
+    network = GraphNetwork(
+        in_channels=IN_CHANNELS,
+        out_channels=NUM_CLASSES,
+        hidden_channels=16,
+        num_layers=4,
+        strategy=strategy,
+    )
+    assert strategy.width_multiplier == 4
+    assert network.decoder.in_features == 16 * 4
+    assert network(make_node_graph()).shape[1] == NUM_CLASSES
 
 
 def test_jumping_knowledge_cat_widens_decoder():

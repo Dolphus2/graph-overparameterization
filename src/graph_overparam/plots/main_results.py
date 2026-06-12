@@ -13,7 +13,7 @@ import os
 import matplotlib.pyplot as plt
 import numpy as np
 
-from graph_overparam.plots.utils import ARCH_LABELS, STRATEGY_LABELS, fetch_records
+from graph_overparam.plots.utils import ARCH_LABELS, fetch_records
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -43,7 +43,7 @@ def main():
     records = [r for r in fetch_records(args.entity, args.project) if args.metric in r]
     datasets = args.datasets or sorted({r["dataset"] for r in records})
     archs = [a for a in ARCH_LABELS if any(r["arch"] == a for r in records)]
-    strategies = [s for s in STRATEGY_LABELS.values() if any(r["strategy"] == s for r in records)]
+    strategies = sorted({r["strategy"] for r in records})
     assert records and datasets and archs, "No matching runs found."
 
     fig, axes = plt.subplots(

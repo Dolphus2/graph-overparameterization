@@ -1,3 +1,5 @@
+from typing import Sequence
+
 import torch.nn as nn
 from torch import Tensor
 from torch_geometric.data import Data
@@ -47,3 +49,48 @@ class OversmoothingStrategy(nn.Module):
 
 class NoStrategy(OversmoothingStrategy):
     """Baseline: plain layer stacking without any oversmoothing mitigation."""
+
+
+class CompositeStrategy(OversmoothingStrategy):
+    """
+    Applies several oversmoothing mitigation strategies together. The hooks of each
+    sub-strategy are chained in list order, so e.g. `[BatchNormStrategy, ResidualStrategy]`
+    normalizes each layer's output and then adds the residual connection.
+
+    Note that every sub-strategy receives the *original* layer input `h_in` in
+    `post_conv` (not the partially transformed activation), so residual / U-Net skips
+    still connect to the true layer input regardless of their position in the list.
+
+    Args:
+        strategies: The strategies to compose, applied in order.
+    """
+
+    def __init__(self, strategies: Sequence[OversmoothingStrategy]):
+        super().__init__()
+        self.strategies = nn.ModuleList(strategies)
+
+    def setup(self, hidden_channels: int, num_layers: int) -> None:
+        super().setup(hidden_channels, num_layers)
+        for strategy in self.strategies:
+            strategy.setup(hidden_channels, num_layers)
+
+    @property
+    def width_multiplier(self) -> int:
+        multiplier = 1
+        for strategy in self.strategies:
+            multiplier *= strategy.width_multiplier
+        return multiplier
+
+    def begin(self, data: Data) -> None:
+        for strategy in self.strategies:
+            strategy.begin(data)
+
+    def post_conv(self, h: Tensor, h_in: Tensor, layer_idx: int) -> Tensor:
+        for strategy in self.strategies:
+            h = strategy.post_conv(h, h_in, layer_idx)
+        return h
+
+    def finalize(self, h: Tensor) -> Tensor:
+        for strategy in self.strategies:
+            h = strategy.finalize(h)
+        return h

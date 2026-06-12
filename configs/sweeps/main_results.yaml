@@ -17,7 +17,18 @@ parameters:
   model.network.conv_type:
     values: [gnn, gcn, gat]
   strategy@model.network.strategy:
-    values: [none, batchnorm, residual, unet, jumping_knowledge, sbp]
+    # individual strategies, plus batch normalization stacked with each of the others
+    values:
+      - none
+      - batchnorm
+      - residual
+      - unet
+      - jumping_knowledge
+      - sbp
+      - batchnorm_residual
+      - batchnorm_unet
+      - batchnorm_jumping_knowledge
+      - batchnorm_sbp
   model.network.num_layers:
     values: [2, 4, 8, 16, 32, 64]
   seed:
