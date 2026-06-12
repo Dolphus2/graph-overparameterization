@@ -1,1 +1,1 @@
-_target_: {{project_name}}.losses.SNRLoss
+_target_: graph_overparam.losses.SNRLoss

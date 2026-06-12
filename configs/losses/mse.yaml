@@ -1,1 +1,1 @@
-_target_: {{project_name}}.losses.MSELoss
+_target_: graph_overparam.losses.MSELoss

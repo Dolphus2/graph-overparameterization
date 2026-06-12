@@ -1,2 +1,2 @@
 log_grads_callback:
-  _target_: {{project_name}}.callbacks.LogGradsCallback
+  _target_: graph_overparam.callbacks.LogGradsCallback

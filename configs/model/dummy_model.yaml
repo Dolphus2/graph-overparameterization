@@ -1,12 +1,12 @@
-_target_: {{project_name}}.lightning_modules.DummyModule
+_target_: graph_overparam.lightning_modules.DummyModule
 
 network:
-  _target_: {{project_name}}.networks.DummyNetwork
+  _target_: graph_overparam.networks.DummyNetwork
   input_size: 10
   output_size: 1
 
 loss_fn:
-  _target_: {{project_name}}.losses.MSELoss
+  _target_: graph_overparam.losses.MSELoss
 
 defaults:
   - /optimizer: adamw

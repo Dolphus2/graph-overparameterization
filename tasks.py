@@ -297,5 +297,5 @@ def logs(c: Context, jobid=None, tail=50):
 @task
 def coverage(c: Context):
     """Generate code coverage report."""
-    c.run("coverage run --source={{project_name}} -m pytest")
+    c.run("coverage run --source=graph_overparam -m pytest")
     c.run("coverage report -m")

@@ -1,2 +1,2 @@
 batches_per_second:
-  _target_: {{project_name}}.callbacks.BatchesPerSecondCallback
+  _target_: graph_overparam.callbacks.BatchesPerSecondCallback

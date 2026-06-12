@@ -1,4 +1,4 @@
 wandb_watch:
-  _target_: {{project_name}}.callbacks.WandbWatchCallback
+  _target_: graph_overparam.callbacks.WandbWatchCallback
   log: 'all'
   log_graph: true

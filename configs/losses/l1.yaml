@@ -1,1 +1,1 @@
-_target_: {{project_name}}.losses.L1Loss
+_target_: graph_overparam.losses.L1Loss

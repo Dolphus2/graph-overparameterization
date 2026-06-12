@@ -1,13 +1,13 @@
-_target_: {{project_name}}.data_modules.BaseDM
+_target_: graph_overparam.data_modules.BaseDM
 
 trainset:
-  _target_: {{project_name}}.datasets.dummy.DummyDataset
+  _target_: graph_overparam.datasets.dummy.DummyDataset
   size: 10000
 
 valset:
-  _target_: {{project_name}}.datasets.dummy.DummyDataset
+  _target_: graph_overparam.datasets.dummy.DummyDataset
   size: 2000
 
 testset:
-  _target_: {{project_name}}.datasets.dummy.DummyDataset
+  _target_: graph_overparam.datasets.dummy.DummyDataset
   size: 2000
