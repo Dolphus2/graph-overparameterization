@@ -1,0 +1,88 @@
+"""
+Main results figure: an architecture-by-dataset grid of plots, each showing
+predictive accuracy vs depth with one line per oversmoothing mitigation strategy.
+
+Usage:
+    python -m graph_overparam.plots.main_results --project graph_overparam --metric val_acc
+"""
+
+import argparse
+import logging
+import os
+
+import matplotlib.pyplot as plt
+import numpy as np
+
+from graph_overparam.plots.utils import ARCH_LABELS, STRATEGY_LABELS, fetch_records
+
+logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
+
+
+def aggregate(records: list[dict], dataset: str, arch: str, strategy: str, metric: str):
+    """Mean and std of `metric` over seeds, per depth, for one (dataset, arch, strategy) cell."""
+    selected = [r for r in records if r["dataset"] == dataset and r["arch"] == arch and r["strategy"] == strategy]
+    depths = sorted({r["depth"] for r in selected})
+    means, stds = [], []
+    for depth in depths:
+        values = [r[metric] for r in selected if r["depth"] == depth and metric in r]
+        means.append(np.mean(values) if values else np.nan)
+        stds.append(np.std(values) if values else np.nan)
+    return np.array(depths), np.array(means), np.array(stds)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--entity", default=None, help="wandb entity (defaults to the logged-in entity)")
+    parser.add_argument("--project", default="graph_overparam")
+    parser.add_argument("--metric", default="val_acc", help="summary metric to plot, e.g. val_acc or test_acc")
+    parser.add_argument("--datasets", nargs="*", default=None, help="datasets (task names) to include, in order")
+    parser.add_argument("--output", default="plots/main_results")
+    args = parser.parse_args()
+
+    records = [r for r in fetch_records(args.entity, args.project) if args.metric in r]
+    datasets = args.datasets or sorted({r["dataset"] for r in records})
+    archs = [a for a in ARCH_LABELS if any(r["arch"] == a for r in records)]
+    strategies = [s for s in STRATEGY_LABELS.values() if any(r["strategy"] == s for r in records)]
+    assert records and datasets and archs, "No matching runs found."
+
+    fig, axes = plt.subplots(
+        len(archs),
+        len(datasets),
+        figsize=(3.2 * len(datasets), 2.6 * len(archs)),
+        sharex="col",
+        squeeze=False,
+    )
+
+    for i, arch in enumerate(archs):
+        for j, dataset in enumerate(datasets):
+            ax = axes[i, j]
+            for strategy in strategies:
+                depths, means, stds = aggregate(records, dataset, arch, strategy, args.metric)
+                if len(depths) == 0 or np.all(np.isnan(means)):
+                    continue
+                ax.plot(depths, means, marker="o", markersize=3, label=strategy)
+                ax.fill_between(depths, means - stds, means + stds, alpha=0.2)
+
+            ax.set_xscale("log", base=2)
+            if i == 0:
+                ax.set_title(dataset)
+            if i == len(archs) - 1:
+                ax.set_xlabel("Depth (layers)")
+            if j == 0:
+                ax.set_ylabel(f"{ARCH_LABELS[arch]}\n{args.metric}")
+            ax.grid(alpha=0.3)
+
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="lower center", ncol=len(strategies), frameon=False)
+    fig.tight_layout(rect=(0, 0.06, 1, 1))
+
+    os.makedirs(os.path.dirname(args.output) or ".", exist_ok=True)
+    for ext in ("png", "pdf"):
+        path = f"{args.output}.{ext}"
+        fig.savefig(path, dpi=300)
+        logger.info("Saved %s", path)
+
+
+if __name__ == "__main__":
+    main()

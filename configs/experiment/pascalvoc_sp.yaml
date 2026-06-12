@@ -1,0 +1,25 @@
+# @package _global_
+
+# Inductive node classification on PascalVOC-SP superpixel graphs (LRGB).
+
+defaults:
+  - override /trainer: gpu
+  - override /data: pascalvoc_sp
+  - override /model: graph_model
+  - override /callbacks: standard
+  - override /logger: default
+
+project_name: 'graph_overparam'
+task_name: 'pascalvoc_sp'
+
+model:
+  task: multiclass
+  network:
+    in_channels: 14
+    out_channels: 21
+    readout: null
+  optimizer:
+    lr: 1.e-3
+
+trainer:
+  max_epochs: 100

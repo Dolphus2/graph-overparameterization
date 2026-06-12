@@ -1,0 +1,32 @@
+# Main results grid: architecture x strategy x depth, for one dataset per sweep.
+# Launch with e.g.:
+#   wandb sweep configs/sweeps/main_results.yaml
+#   wandb agent <sweep_id>
+# Change the 'experiment=...' line to sweep a different dataset
+# (pubmed, chameleon, peptides_func, peptides_struct, pascalvoc_sp, coco_sp).
+
+name: main_results_pubmed
+project: graph_overparam
+method: grid
+
+metric:
+  goal: maximize
+  name: val_acc
+
+parameters:
+  model.network.conv_type:
+    values: [gnn, gcn, gat]
+  strategy@model.network.strategy:
+    values: [none, batchnorm, residual, unet, jumping_knowledge, sbp]
+  model.network.num_layers:
+    values: [2, 4, 8, 16, 32, 64]
+  seed:
+    values: [42, 43, 44]
+
+command:
+  - ${env}
+  - python
+  - -m
+  - graph_overparam
+  - experiment=pubmed
+  - ${args_no_hyphens}

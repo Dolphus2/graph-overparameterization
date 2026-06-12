@@ -46,6 +46,36 @@ python main.py experiment=<experiment-name> continue_from_id=<id> ckpt_filepath=
 python main.py experiment=<experiment-name> ckpt_filepath=<filepath>
 ```
 
+## Graph Overparameterization Experiments
+
+The current pipeline studies overparameterized graph models and oversmoothing mitigation strategies:
+
+- **Architectures** (`model.network.conv_type`): `gnn` (GraphConv), `gcn` (GCNConv), `gat` (GATConv) — one flexible network in `networks/graph.py`.
+- **Oversmoothing mitigation strategies** (`strategy@model.network.strategy`, code in `oversmoothing/`): `none`, `batchnorm`, `residual`, `unet` (mirrored long skips), `jumping_knowledge`, `sbp` (signed graphs / structurally balanced propagation).
+- **Depth** (`model.network.num_layers`).
+- **Datasets** (`experiment=...`): main: `pubmed`, `chameleon` (transductive node classification); proof of concept: `peptides_func`, `peptides_struct`, `pascalvoc_sp`, `coco_sp` (LRGB). All download automatically into `DATA_PATH` on first use.
+
+Example run:
+
+```bash
+python -m graph_overparam experiment=pubmed model.network.conv_type=gat \
+    model.network.num_layers=16 strategy@model.network.strategy=residual
+```
+
+Sweep the full architecture x strategy x depth grid (edit the `experiment=` line in the sweep file to change dataset):
+
+```bash
+wandb sweep configs/sweeps/main_results.yaml && wandb agent <sweep_id>
+wandb sweep configs/sweeps/interpolation.yaml && wandb agent <sweep_id>  # appendix: 0 training error
+```
+
+Generate the figures from logged runs:
+
+```bash
+python -m graph_overparam.plots.main_results --project graph_overparam   # accuracy vs depth grid
+python -m graph_overparam.plots.interpolation --project graph_overparam --dataset pubmed
+```
+
 ## Invoke Tasks
 
 Run tasks with:
@@ -64,4 +94,3 @@ invoke format
 
 Add relevant API keys and paths (local data path, Weights & Biases, Hugging Face, etc.).
 Typical keys: `DATA_PATH`, `WANDB_ENTITY`, `WANDB_API_KEY`, `HF_TOKEN`.
-

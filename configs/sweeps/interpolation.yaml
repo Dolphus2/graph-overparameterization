@@ -1,0 +1,33 @@
+# Appendix interpolation sweep: show that overparameterized graph networks can
+# reach (near-)zero training error. Wide, deep, unregularized models trained long.
+
+name: interpolation_pubmed
+project: graph_overparam
+method: grid
+
+metric:
+  goal: minimize
+  name: train_error
+
+parameters:
+  model.network.conv_type:
+    values: [gnn, gcn, gat]
+  model.network.hidden_channels:
+    values: [256]
+  model.network.num_layers:
+    values: [2, 4, 8, 16]
+  model.optimizer.weight_decay:
+    values: [0.0]
+  model.network.dropout:
+    values: [0.0]
+  trainer.max_epochs:
+    values: [2000]
+
+command:
+  - ${env}
+  - python
+  - -m
+  - graph_overparam
+  - experiment=pubmed
+  - strategy@model.network.strategy=residual
+  - ${args_no_hyphens}

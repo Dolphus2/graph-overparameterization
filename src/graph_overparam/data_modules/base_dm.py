@@ -30,6 +30,8 @@ class BaseDM(pl.LightningDataModule):
         **kwargs: Additional keyword arguments for the DataLoader.
     """
 
+    loader_cls = DataLoader
+
     def __init__(
         self,
         trainset: Dataset,
@@ -51,7 +53,7 @@ class BaseDM(pl.LightningDataModule):
         self.kwargs = kwargs
 
     def train_dataloader(self):
-        return DataLoader(
+        return self.loader_cls(
             dataset=self.trainset,
             **self.kwargs,
         )
@@ -64,7 +66,7 @@ class BaseDM(pl.LightningDataModule):
         kwargs.pop("shuffle", None)
         kwargs.pop("drop_last", None)
 
-        return DataLoader(
+        return self.loader_cls(
             dataset=self.valset,
             shuffle=False,
             drop_last=False,
@@ -79,7 +81,7 @@ class BaseDM(pl.LightningDataModule):
         kwargs.pop("shuffle", None)
         kwargs.pop("drop_last", None)
 
-        return DataLoader(
+        return self.loader_cls(
             dataset=self.testset,
             shuffle=False,
             drop_last=False,
