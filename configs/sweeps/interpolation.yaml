@@ -2,6 +2,7 @@
 # reach (near-)zero training error. Wide, deep, unregularized models trained long.
 
 name: interpolation_pubmed
+entity: gabrielruge-technical-university-of-denmark
 project: graph_overparam
 method: grid
 
