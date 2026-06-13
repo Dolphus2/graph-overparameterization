@@ -6,6 +6,7 @@
 # (pubmed, chameleon, peptides_func, peptides_struct, pascalvoc_sp, coco_sp).
 
 name: main_results_pubmed
+entity: gabrielruge-technical-university-of-denmark
 project: graph_overparam
 method: grid
 
