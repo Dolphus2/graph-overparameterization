@@ -1,0 +1,6 @@
+# Batch normalization stacked with the jumping_knowledge strategy.
+_target_: graph_overparam.oversmoothing.CompositeStrategy
+strategies:
+  - _target_: graph_overparam.oversmoothing.BatchNormStrategy
+  - _target_: graph_overparam.oversmoothing.JumpingKnowledgeStrategy
+    mode: max

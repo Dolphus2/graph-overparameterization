@@ -1,0 +1,7 @@
+# Batch normalization stacked with the sbp strategy.
+_target_: graph_overparam.oversmoothing.CompositeStrategy
+strategies:
+  - _target_: graph_overparam.oversmoothing.BatchNormStrategy
+  - _target_: graph_overparam.oversmoothing.SBPStrategy
+    lam: 0.5
+    threshold: 0.0

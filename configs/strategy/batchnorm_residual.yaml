@@ -1,0 +1,5 @@
+# Batch normalization stacked with the residual strategy.
+_target_: graph_overparam.oversmoothing.CompositeStrategy
+strategies:
+  - _target_: graph_overparam.oversmoothing.BatchNormStrategy
+  - _target_: graph_overparam.oversmoothing.ResidualStrategy

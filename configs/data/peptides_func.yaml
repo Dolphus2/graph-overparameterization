@@ -1,0 +1,20 @@
+_target_: graph_overparam.data_modules.GraphDM
+
+trainset:
+  _target_: graph_overparam.datasets.lrgb
+  name: Peptides-func
+  split: train
+
+valset:
+  _target_: graph_overparam.datasets.lrgb
+  name: Peptides-func
+  split: val
+
+testset:
+  _target_: graph_overparam.datasets.lrgb
+  name: Peptides-func
+  split: test
+
+batch_size: 128
+shuffle: True
+num_workers: 4

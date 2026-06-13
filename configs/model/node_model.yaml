@@ -1,0 +1,17 @@
+_target_: graph_overparam.lightning_modules.NodeClassificationModule
+
+network:
+  _target_: graph_overparam.networks.GraphNetwork
+  in_channels: ???
+  out_channels: ???
+  hidden_channels: 64
+  num_layers: 4
+  conv_type: gcn
+  dropout: 0.0
+  heads: 1
+  readout: null
+
+defaults:
+  - /optimizer: adamw
+  - /lr_scheduler: constant
+  - /strategy@network.strategy: none
