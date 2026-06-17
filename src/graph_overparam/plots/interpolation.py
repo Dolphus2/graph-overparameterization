@@ -12,7 +12,7 @@ import os
 
 import matplotlib.pyplot as plt
 
-from graph_overparam.plots.utils import ARCH_LABELS, fetch_records
+from graph_overparam.plots.utils import ARCH_LABELS, fetch_history, fetch_records
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -24,6 +24,12 @@ def main():
     parser.add_argument("--project", default="graph_overparam")
     parser.add_argument("--dataset", default=None, help="restrict to one dataset (task name)")
     parser.add_argument("--metric", default="train_error")
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=20,
+        help="max number of runs to plot history for (history is fetched per run, so this bounds runtime)",
+    )
     parser.add_argument("--output", default="plots/interpolation")
     args = parser.parse_args()
 
@@ -33,13 +39,21 @@ def main():
     records = [r for r in records if args.metric in r]
     assert records, "No matching runs found."
 
+    if len(records) > args.limit:
+        logger.warning(
+            "Found %d runs; plotting history for the first %d (raise --limit, or pass --dataset to narrow).",
+            len(records),
+            args.limit,
+        )
+        records = records[: args.limit]
+
     fig, ax = plt.subplots(figsize=(6, 4))
     for record in records:
-        history = record["run"].history(keys=[args.metric], pandas=True)
-        if history.empty:
+        steps, values = fetch_history(args.entity, args.project, record["name"], args.metric)
+        if not steps:
             continue
         label = f"{ARCH_LABELS.get(record['arch'], record['arch'])}, {record['strategy']}, depth {record['depth']}"
-        ax.plot(history["_step"], history[args.metric], label=label, alpha=0.8)
+        ax.plot(steps, values, label=label, alpha=0.8)
 
     ax.axhline(0.0, color="black", linewidth=0.8, linestyle="--", label="interpolation (0 error)")
     ax.set_yscale("symlog", linthresh=1e-3)
