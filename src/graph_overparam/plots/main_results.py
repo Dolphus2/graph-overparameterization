@@ -82,13 +82,23 @@ def main():
             ax.grid(alpha=0.3)
 
     handles, labels = axes[0, 0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=len(strategies), frameon=False)
-    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    fig.tight_layout()
+    # Place the legend just below the figure and let it wrap over several rows so long
+    # (composite) strategy labels are not clipped. `bbox_inches="tight"` at save time then
+    # expands the canvas to include it.
+    legend = fig.legend(
+        handles,
+        labels,
+        loc="upper center",
+        bbox_to_anchor=(0.5, 0.0),
+        ncol=min(len(strategies), 5),
+        frameon=False,
+    )
 
     os.makedirs(os.path.dirname(args.output) or ".", exist_ok=True)
     for ext in ("png", "pdf"):
         path = f"{args.output}.{ext}"
-        fig.savefig(path, dpi=300)
+        fig.savefig(path, dpi=300, bbox_inches="tight", bbox_extra_artists=(legend,))
         logger.info("Saved %s", path)
 
 
