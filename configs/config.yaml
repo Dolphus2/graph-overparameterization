@@ -6,6 +6,7 @@ ckpt_filename: null
 seed: 42
 compile: False # compile makes training faster, but has slow startup time. Only works on GPU.
 phase: train
+test_after_fit: True # when phase=train, evaluate the val-best checkpoint on the test set after fitting
 
 defaults:
   - _self_

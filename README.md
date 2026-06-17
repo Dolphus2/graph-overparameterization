@@ -76,6 +76,11 @@ python -m graph_overparam.plots.main_results --project graph_overparam   # accur
 python -m graph_overparam.plots.interpolation --project graph_overparam --dataset pubmed
 ```
 
+The main results plot defaults to validation accuracy (`--metric val_acc`). Train-phase runs
+also log the final test metrics (the val-best checkpoint is evaluated on the test set after
+fitting, controlled by `test_after_fit`), so pass `--metric test_acc` explicitly to plot test
+accuracy instead.
+
 ## Invoke Tasks
 
 Run tasks with:

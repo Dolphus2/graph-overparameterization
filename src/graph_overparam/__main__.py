@@ -63,9 +63,9 @@ def my_app(cfg: DictConfig) -> None:
     elif cfg.ckpt_filename is not None:
         id = get_current_time()
         ckpt_path = cfg.ckpt_filename
-        assert "/" in cfg.ckpt_filename, (
-            "'ckpt_filename' must be in the format '<id>/<filename>' when continuing from a specific checkpoint."
-        )
+        assert (
+            "/" in cfg.ckpt_filename
+        ), "'ckpt_filename' must be in the format '<id>/<filename>' when continuing from a specific checkpoint."
         ckpt_id, filename = cfg.ckpt_filename.split("/")
         ckpt_path = get_ckpt_path(ckpt_id, filename)
         logger.info(f"Starting a new run with id: {id}.\n Using checkpoint path: {ckpt_path}")
@@ -100,6 +100,13 @@ def my_app(cfg: DictConfig) -> None:
     if cfg.phase == "train":
         logger.info("Beginning training..")
         trainer.fit(model, datamodule, ckpt_path=ckpt_path)
+
+        if cfg.get("test_after_fit", False) and datamodule.test_dataloader() is not None:
+            # Evaluate the val-best checkpoint if one was saved, otherwise the final weights.
+            ckpt_callback = trainer.checkpoint_callback
+            best_ckpt = "best" if getattr(ckpt_callback, "best_model_path", None) else None
+            logger.info("Evaluating on the test set (checkpoint: %s)..", best_ckpt or "current weights")
+            trainer.test(model, datamodule, ckpt_path=best_ckpt)
 
     if cfg.phase == "test":
         logger.info("Beginning testing..")
