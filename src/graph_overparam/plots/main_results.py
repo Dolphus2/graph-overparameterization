@@ -13,7 +13,7 @@ import os
 import matplotlib.pyplot as plt
 import numpy as np
 
-from graph_overparam.plots.utils import ARCH_LABELS, fetch_records
+from graph_overparam.plots.utils import ARCH_LABELS, fetch_records, load_from_disk
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -37,10 +37,18 @@ def main():
     parser.add_argument("--project", default="graph_overparam")
     parser.add_argument("--metric", default="val_acc", help="summary metric to plot, e.g. val_acc or test_acc")
     parser.add_argument("--datasets", nargs="*", default=None, help="datasets (task names) to include, in order")
+    parser.add_argument("--cache", default=None, help="path to a backup JSON (see plots.backup); skips W&B if set")
     parser.add_argument("--output", default="plots/main_results")
     args = parser.parse_args()
 
-    records = [r for r in fetch_records(args.entity, args.project) if args.metric in r]
+    if args.cache and os.path.exists(args.cache):
+        logger.info("Loading runs from cache %s", args.cache)
+        records, _ = load_from_disk(args.cache)
+    else:
+        records = fetch_records(args.entity, args.project)
+
+    # Exclude the interpolation sweep (logged to the same project) from the main grid.
+    records = [r for r in records if r.get("kind") != "interpolation" and args.metric in r]
     datasets = args.datasets or sorted({r["dataset"] for r in records})
     archs = [a for a in ARCH_LABELS if any(r["arch"] == a for r in records)]
     strategies = sorted({r["strategy"] for r in records})
@@ -74,13 +82,23 @@ def main():
             ax.grid(alpha=0.3)
 
     handles, labels = axes[0, 0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=len(strategies), frameon=False)
-    fig.tight_layout(rect=(0, 0.06, 1, 1))
+    fig.tight_layout()
+    # Place the legend just below the figure and let it wrap over several rows so long
+    # (composite) strategy labels are not clipped. `bbox_inches="tight"` at save time then
+    # expands the canvas to include it.
+    legend = fig.legend(
+        handles,
+        labels,
+        loc="upper center",
+        bbox_to_anchor=(0.5, 0.0),
+        ncol=min(len(strategies), 5),
+        frameon=False,
+    )
 
     os.makedirs(os.path.dirname(args.output) or ".", exist_ok=True)
     for ext in ("png", "pdf"):
         path = f"{args.output}.{ext}"
-        fig.savefig(path, dpi=300)
+        fig.savefig(path, dpi=300, bbox_inches="tight", bbox_extra_artists=(legend,))
         logger.info("Saved %s", path)
 
 
