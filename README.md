@@ -81,6 +81,26 @@ also log the final test metrics (the val-best checkpoint is evaluated on the tes
 fitting, controlled by `test_after_fit`), so pass `--metric test_acc` explicitly to plot test
 accuracy instead.
 
+The main-results and interpolation sweeps log to the same project but tag their runs with
+`run_kind` (`main_results` / `interpolation`). The plots filter on it automatically — the grid
+excludes interpolation runs, and the interpolation plot keeps only `run_kind=interpolation`
+(override with `--kind any`). The interpolation plot also has a `--limit` (default 20) since it
+fetches per-run history.
+
+### Offline / cached plotting
+
+The plots query the W&B GraphQL API directly (see `plots/utils.py` for why). To freeze the data
+behind a figure or work offline, back a project up to a JSON file and point the plots at it:
+
+```bash
+python -m graph_overparam.plots.backup --project graph_overparam --output plots/cache.json
+python -m graph_overparam.plots.main_results --cache plots/cache.json
+python -m graph_overparam.plots.interpolation --cache plots/cache.json --dataset pubmed
+```
+
+`backup` stores run configs + summary metrics and, unless `--no-history` is passed, the per-run
+history needed by the interpolation plot.
+
 ## Invoke Tasks
 
 Run tasks with:

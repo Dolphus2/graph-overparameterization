@@ -31,4 +31,5 @@ command:
   - graph_overparam
   - experiment=pubmed
   - strategy@model.network.strategy=residual
+  - +run_kind=interpolation
   - ${args_no_hyphens}

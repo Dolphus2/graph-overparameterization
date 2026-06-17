@@ -41,4 +41,5 @@ command:
   - -m
   - graph_overparam
   - experiment=pubmed
+  - +run_kind=main_results
   - ${args_no_hyphens}

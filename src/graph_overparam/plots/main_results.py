@@ -13,7 +13,7 @@ import os
 import matplotlib.pyplot as plt
 import numpy as np
 
-from graph_overparam.plots.utils import ARCH_LABELS, fetch_records
+from graph_overparam.plots.utils import ARCH_LABELS, fetch_records, load_from_disk
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -37,10 +37,18 @@ def main():
     parser.add_argument("--project", default="graph_overparam")
     parser.add_argument("--metric", default="val_acc", help="summary metric to plot, e.g. val_acc or test_acc")
     parser.add_argument("--datasets", nargs="*", default=None, help="datasets (task names) to include, in order")
+    parser.add_argument("--cache", default=None, help="path to a backup JSON (see plots.backup); skips W&B if set")
     parser.add_argument("--output", default="plots/main_results")
     args = parser.parse_args()
 
-    records = [r for r in fetch_records(args.entity, args.project) if args.metric in r]
+    if args.cache and os.path.exists(args.cache):
+        logger.info("Loading runs from cache %s", args.cache)
+        records, _ = load_from_disk(args.cache)
+    else:
+        records = fetch_records(args.entity, args.project)
+
+    # Exclude the interpolation sweep (logged to the same project) from the main grid.
+    records = [r for r in records if r.get("kind") != "interpolation" and args.metric in r]
     datasets = args.datasets or sorted({r["dataset"] for r in records})
     archs = [a for a in ARCH_LABELS if any(r["arch"] == a for r in records)]
     strategies = sorted({r["strategy"] for r in records})
