@@ -1,0 +1,51 @@
+# Hyperparameter tuning to FIX the constants for the main results sweep.
+#
+# The main sweep varies architecture x strategy x depth; width, weight decay and dropout
+# must be held constant across it. This sweep selects those constants: pick the
+# (hidden_channels, weight_decay, dropout) with the best VALIDATION accuracy (never test,
+# which is reported only). Depth is included as a small axis so the chosen constants can be
+# checked for robustness across the depths the main sweep will use — depth itself is not a
+# constant, so marginalize over it (e.g. best mean val_acc across depths) when choosing.
+#
+# Assumption: constants are tuned in one representative setting (gcn + residual, pinned in
+# `command`) and then applied to every architecture/strategy in the main sweep. Residual
+# skips let depth scale without oversmoothing collapse, so capacity rather than oversmoothing
+# drives the result. Re-run with other pinned settings if you want to confirm transfer.
+# Change `experiment=` for a different dataset (e.g. chameleon).
+#
+# Once chosen, set the constants in configs/model/<node|graph>_model.yaml (hidden_channels,
+# dropout) and the experiment optimizer (weight_decay) so the main sweep inherits them.
+#
+#   wandb sweep configs/sweeps/overparam_tuning.yaml
+#   wandb agent <sweep_id>
+
+name: overparam_tuning_pubmed
+entity: gabrielruge-technical-university-of-denmark
+project: graph_overparam
+method: grid
+
+metric:
+  goal: maximize
+  name: val_acc
+
+parameters:
+  model.network.hidden_channels:
+    values: [64, 128, 256, 512, 1024]
+  model.network.num_layers:
+    values: [2, 4, 8]
+  model.optimizer.weight_decay:
+    values: [0.0, 5.e-4]
+  model.network.dropout:
+    values: [0.0, 0.5]
+
+command:
+  - ${env}
+  - python
+  - -m
+  - graph_overparam
+  - experiment=pubmed
+  - model.network.conv_type=gcn
+  - strategy@model.network.strategy=residual
+  - seed=42
+  - +run_kind=overparam_tuning
+  - ${args_no_hyphens}
