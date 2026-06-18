@@ -148,6 +148,20 @@ def test_sbp_without_masks_uses_feature_similarity():
     assert network(batch).shape == (batch.num_graphs, NUM_CLASSES)
 
 
+@pytest.mark.parametrize("dtype", [torch.bfloat16, torch.float16])
+def test_sbp_post_conv_low_precision(dtype):
+    """SBP must handle low-precision activations: sparse mm has no bf16/fp16 CUDA kernel."""
+    data = make_node_graph()
+    strategy = SBPStrategy()
+    strategy.setup(IN_CHANNELS, 2)
+    strategy.begin(data)
+
+    h = torch.randn(data.num_nodes, IN_CHANNELS, dtype=dtype)
+    out = strategy.post_conv(h, h, 0)
+    assert out.dtype == dtype
+    assert torch.isfinite(out.float()).all()
+
+
 def test_gat_with_heads():
     data = make_node_graph()
     network = GraphNetwork(

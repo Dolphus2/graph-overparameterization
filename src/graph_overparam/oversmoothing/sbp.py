@@ -68,4 +68,6 @@ class SBPStrategy(OversmoothingStrategy):
         self._adj = torch.sparse_coo_tensor(data.edge_index, weights, size=(num_nodes, num_nodes)).coalesce()
 
     def post_conv(self, h: Tensor, h_in: Tensor, layer_idx: int) -> Tensor:
-        return (1 - self.lam) * h + self.lam * torch.sparse.mm(self._adj, h)
+        # Sparse mm has no bf16/fp16 CUDA kernel, so run propagation in fp32 and cast back.
+        propagated = torch.sparse.mm(self._adj, h.float()).to(h.dtype)
+        return (1 - self.lam) * h + self.lam * propagated
