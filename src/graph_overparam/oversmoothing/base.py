@@ -38,6 +38,14 @@ class OversmoothingStrategy(nn.Module):
     def begin(self, data: Data) -> None:
         """Reset per-forward state. Called at the start of every forward pass."""
 
+    def edge_index(self, data: Data, edge_index: Tensor) -> Tensor:
+        """
+        Transform the edge index used by every conv layer (called once per forward, after
+        `begin`). Lets strategies rewire or drop edges (e.g. DropEdge, AFRC). The base
+        class passes the graph through unchanged.
+        """
+        return edge_index
+
     def post_conv(self, h: Tensor, h_in: Tensor, layer_idx: int) -> Tensor:
         """Transform the output of layer `layer_idx`. `h_in` is the input to that layer."""
         return h
@@ -84,6 +92,11 @@ class CompositeStrategy(OversmoothingStrategy):
     def begin(self, data: Data) -> None:
         for strategy in self.strategies:
             strategy.begin(data)
+
+    def edge_index(self, data: Data, edge_index: Tensor) -> Tensor:
+        for strategy in self.strategies:
+            edge_index = strategy.edge_index(data, edge_index)
+        return edge_index
 
     def post_conv(self, h: Tensor, h_in: Tensor, layer_idx: int) -> Tensor:
         for strategy in self.strategies:

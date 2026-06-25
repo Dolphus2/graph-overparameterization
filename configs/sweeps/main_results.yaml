@@ -26,6 +26,9 @@ parameters:
       - unet
       - jumping_knowledge
       - sbp
+      - dropedge
+      - contranorm
+      - afrc
       - batchnorm_residual
       - batchnorm_unet
       - batchnorm_jumping_knowledge

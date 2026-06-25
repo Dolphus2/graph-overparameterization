@@ -92,10 +92,11 @@ class GraphNetwork(nn.Module):
     def forward(self, data: Data) -> Tensor:
         h = self.encoder(data.x.float())
         self.strategy.begin(data)
+        edge_index = self.strategy.edge_index(data, data.edge_index)
 
         for layer_idx, conv in enumerate(self.convs):
             h_in = h
-            h = conv(h, data.edge_index)
+            h = conv(h, edge_index)
             h = self.act(h)
             h = self.dropout(h)
             h = self.strategy.post_conv(h, h_in, layer_idx)

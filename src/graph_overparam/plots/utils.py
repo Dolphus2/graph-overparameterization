@@ -38,6 +38,9 @@ STRATEGY_LABELS = {
     "UNetSkipStrategy": "U-Net skips",
     "JumpingKnowledgeStrategy": "Jumping knowledge",
     "SBPStrategy": "SBP",
+    "DropEdgeStrategy": "DropEdge",
+    "ContraNormStrategy": "ContraNorm",
+    "AFRCRewiringStrategy": "AFRC",
 }
 
 

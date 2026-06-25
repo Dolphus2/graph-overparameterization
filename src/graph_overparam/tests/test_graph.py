@@ -7,14 +7,18 @@ from graph_overparam.lightning_modules import GraphPredictionModule, NodeClassif
 from graph_overparam.networks import GraphNetwork
 from graph_overparam.networks.graph import CONV_TYPES
 from graph_overparam.oversmoothing import (
+    AFRCRewiringStrategy,
     BatchNormStrategy,
     CompositeStrategy,
+    ContraNormStrategy,
+    DropEdgeStrategy,
     JumpingKnowledgeStrategy,
     NoStrategy,
     ResidualStrategy,
     SBPStrategy,
     UNetSkipStrategy,
 )
+from graph_overparam.oversmoothing.afrc import afr3_rewire, augmented_forman_curvature
 from graph_overparam.oversmoothing.metrics import (
     dirichlet_energy,
     effective_rank,
@@ -32,6 +36,9 @@ STRATEGIES = [
     UNetSkipStrategy,
     JumpingKnowledgeStrategy,
     SBPStrategy,
+    DropEdgeStrategy,
+    ContraNormStrategy,
+    AFRCRewiringStrategy,
 ]
 
 
@@ -229,6 +236,61 @@ def test_he_init_runs_and_changes_weights():
     he = GraphNetwork(**kwargs, he_init=True)
     assert not torch.equal(default.encoder.weight, he.encoder.weight)
     assert he(make_node_graph()).shape == (make_node_graph().num_nodes, NUM_CLASSES)
+
+
+def test_dropedge_drops_only_in_training():
+    data = make_node_graph()
+    strategy = DropEdgeStrategy(drop_prob=0.5)
+    strategy.setup(IN_CHANNELS, 2)
+
+    strategy.train()
+    strategy.begin(data)
+    dropped = strategy.edge_index(data, data.edge_index)
+    assert dropped.size(1) < data.edge_index.size(1)
+
+    strategy.eval()
+    strategy.begin(data)
+    kept = strategy.edge_index(data, data.edge_index)
+    assert kept.size(1) == data.edge_index.size(1)
+
+
+def test_dropedge_network_eval_uses_full_graph():
+    data = make_node_graph()
+    network = GraphNetwork(
+        in_channels=IN_CHANNELS, out_channels=NUM_CLASSES, hidden_channels=16, num_layers=2, strategy=DropEdgeStrategy()
+    )
+    network.eval()
+    assert network(data).shape == (data.num_nodes, NUM_CLASSES)
+
+
+def test_contranorm_spreads_collapsed_features():
+    """ContraNorm should increase the spread of near-identical (oversmoothed) features."""
+    strategy = ContraNormStrategy(scale=0.5)
+    strategy.setup(8, 1)
+    collapsed = torch.ones(12, 8) + 0.001 * torch.randn(12, 8)
+    out = strategy.post_conv(collapsed, collapsed, 0)
+    # after LayerNorm + contrastive term, pairwise variance across nodes should grow
+    assert out.std(dim=0).mean() > collapsed.std(dim=0).mean()
+
+
+def test_afrc_curvature_on_triangle():
+    # Triangle: every node has degree 2 and each edge sits on exactly 1 triangle.
+    edge_index = torch.tensor([[0, 1, 2, 1, 2, 0], [1, 2, 0, 0, 1, 2]])
+    adj = [{1, 2}, {0, 2}, {0, 1}]
+    # AFRC = 4 - 2 - 2 + 3*1 = 3
+    assert augmented_forman_curvature(adj, 0, 1) == 3
+    # rewiring a triangle should return a valid symmetric edge_index
+    rewired = afr3_rewire(edge_index, 3, num_iterations=2, num_add=1, num_remove=1)
+    assert rewired.dim() == 2 and rewired.size(0) == 2
+
+
+def test_afrc_rewiring_caches():
+    data = make_node_graph()
+    strategy = AFRCRewiringStrategy(num_iterations=3)
+    strategy.begin(data)
+    first = strategy._cached_edge_index
+    strategy.begin(data)
+    assert strategy._cached_edge_index is first  # not recomputed for the same graph
 
 
 def test_gat_with_heads():

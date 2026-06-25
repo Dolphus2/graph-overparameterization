@@ -4,5 +4,8 @@ from .base import CompositeStrategy as CompositeStrategy
 from .simple import BatchNormStrategy as BatchNormStrategy
 from .simple import ResidualStrategy as ResidualStrategy
 from .simple import UNetSkipStrategy as UNetSkipStrategy
+from .simple import DropEdgeStrategy as DropEdgeStrategy
 from .jumping_knowledge import JumpingKnowledgeStrategy as JumpingKnowledgeStrategy
 from .sbp import SBPStrategy as SBPStrategy
+from .contranorm import ContraNormStrategy as ContraNormStrategy
+from .afrc import AFRCRewiringStrategy as AFRCRewiringStrategy
