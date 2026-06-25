@@ -19,7 +19,7 @@
 #   wandb sweep configs/sweeps/overparam_tuning.yaml
 #   wandb agent <sweep_id>
 
-name: overparam_tuning_pubmed
+name: overparam_tuning_chameleon
 entity: gabrielruge-technical-university-of-denmark
 project: graph_overparam
 method: grid
@@ -43,7 +43,7 @@ command:
   - python
   - -m
   - graph_overparam
-  - experiment=pubmed
+  - experiment=chameleon
   - model.network.conv_type=gcn
   - strategy@model.network.strategy=residual
   - seed=42
