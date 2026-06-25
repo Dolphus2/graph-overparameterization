@@ -102,11 +102,20 @@ def my_app(cfg: DictConfig) -> None:
         trainer.fit(model, datamodule, ckpt_path=ckpt_path)
 
         if cfg.get("test_after_fit", False) and datamodule.test_dataloader() is not None:
-            # Evaluate the val-best checkpoint if one was saved, otherwise the final weights.
-            ckpt_callback = trainer.checkpoint_callback
-            best_ckpt = "best" if getattr(ckpt_callback, "best_model_path", None) else None
-            logger.info("Evaluating on the test set (checkpoint: %s)..", best_ckpt or "current weights")
-            trainer.test(model, datamodule, ckpt_path=best_ckpt)
+            # Two experiment setups: report test metrics for the final-epoch weights and,
+            # separately, for the early-stopping (val-best) checkpoint. Logged under distinct
+            # `_final` / `_earlystop` summary keys so both main-results plots can be produced.
+            summary = trainer.logger.experiment.summary
+
+            logger.info("Evaluating final-epoch weights on the test set..")
+            for key, value in trainer.test(model, datamodule, ckpt_path=None)[0].items():
+                summary[f"{key}_final"] = value
+
+            # Test the val-best checkpoint after, since `ckpt_path="best"` loads its weights.
+            if getattr(trainer.checkpoint_callback, "best_model_path", None):
+                logger.info("Evaluating early-stopping (val-best) checkpoint on the test set..")
+                for key, value in trainer.test(model, datamodule, ckpt_path="best")[0].items():
+                    summary[f"{key}_earlystop"] = value
 
     if cfg.phase == "test":
         logger.info("Beginning testing..")

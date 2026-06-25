@@ -15,6 +15,13 @@ from graph_overparam.oversmoothing import (
     SBPStrategy,
     UNetSkipStrategy,
 )
+from graph_overparam.oversmoothing.metrics import (
+    dirichlet_energy,
+    effective_rank,
+    feature_norm,
+    mad,
+    zero_fraction,
+)
 
 IN_CHANNELS = 8
 NUM_CLASSES = 3
@@ -160,6 +167,56 @@ def test_sbp_post_conv_low_precision(dtype):
     out = strategy.post_conv(h, h, 0)
     assert out.dtype == dtype
     assert torch.isfinite(out.float()).all()
+
+
+def test_oversmoothing_metrics_on_constant_features():
+    """Constant features = maximally oversmoothed: zero energy/MAD, rank 1."""
+    num_nodes = 20
+    edge_index = torch.randint(0, num_nodes, (2, 4 * num_nodes))
+    x = torch.ones(num_nodes, 5)
+
+    assert torch.isclose(dirichlet_energy(x, edge_index), torch.tensor(0.0))
+    assert torch.isclose(mad(x, edge_index), torch.tensor(0.0), atol=1e-6)
+    assert torch.isclose(effective_rank(x), torch.tensor(1.0), atol=1e-4)
+
+
+def test_oversmoothing_metrics_distinguish_smooth_from_varied():
+    num_nodes = 30
+    edge_index = torch.randint(0, num_nodes, (2, 5 * num_nodes))
+    varied = torch.randn(num_nodes, 8)
+    smooth = torch.ones(num_nodes, 8) + 0.01 * torch.randn(num_nodes, 8)
+
+    assert dirichlet_energy(varied, edge_index) > dirichlet_energy(smooth, edge_index)
+    assert effective_rank(varied) > effective_rank(smooth)
+
+
+def test_zero_collapse_metrics():
+    zeros = torch.zeros(10, 4)
+    assert torch.isclose(zero_fraction(zeros), torch.tensor(1.0))
+    assert torch.isclose(feature_norm(zeros), torch.tensor(0.0))
+
+    nonzero = torch.ones(10, 4)
+    assert torch.isclose(zero_fraction(nonzero), torch.tensor(0.0))
+    assert feature_norm(nonzero) > 0
+
+
+def test_network_exposes_node_embedding():
+    data = make_node_graph()
+    network = GraphNetwork(in_channels=IN_CHANNELS, out_channels=NUM_CLASSES, hidden_channels=16, num_layers=3)
+    network(data)
+    assert network.node_embedding is not None
+    assert network.node_embedding.shape == (data.num_nodes, 16)
+    assert not network.node_embedding.requires_grad
+
+
+def test_he_init_runs_and_changes_weights():
+    kwargs = dict(in_channels=IN_CHANNELS, out_channels=NUM_CLASSES, hidden_channels=16, num_layers=2)
+    torch.manual_seed(0)
+    default = GraphNetwork(**kwargs)
+    torch.manual_seed(0)
+    he = GraphNetwork(**kwargs, he_init=True)
+    assert not torch.equal(default.encoder.weight, he.encoder.weight)
+    assert he(make_node_graph()).shape == (make_node_graph().num_nodes, NUM_CLASSES)
 
 
 def test_gat_with_heads():

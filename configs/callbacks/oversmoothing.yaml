@@ -1,0 +1,2 @@
+oversmoothing:
+  _target_: graph_overparam.callbacks.OversmoothingCallback
