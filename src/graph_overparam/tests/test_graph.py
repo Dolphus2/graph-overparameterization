@@ -169,6 +169,18 @@ def test_sbp_post_conv_low_precision(dtype):
     assert torch.isfinite(out.float()).all()
 
 
+def test_sbp_network_under_autocast():
+    """SBP must run under mixed-precision autocast (sparse mm is forced to fp32 internally)."""
+    data = make_node_graph()
+    network = GraphNetwork(
+        in_channels=IN_CHANNELS, out_channels=NUM_CLASSES, hidden_channels=16, num_layers=3, strategy=SBPStrategy()
+    )
+    with torch.autocast(device_type="cpu", dtype=torch.bfloat16):
+        out = network(data)
+    assert out.shape == (data.num_nodes, NUM_CLASSES)
+    assert torch.isfinite(out.float()).all()
+
+
 def test_oversmoothing_metrics_on_constant_features():
     """Constant features = maximally oversmoothed: zero energy/MAD, rank 1."""
     num_nodes = 20

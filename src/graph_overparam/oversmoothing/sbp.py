@@ -68,6 +68,10 @@ class SBPStrategy(OversmoothingStrategy):
         self._adj = torch.sparse_coo_tensor(data.edge_index, weights, size=(num_nodes, num_nodes)).coalesce()
 
     def post_conv(self, h: Tensor, h_in: Tensor, layer_idx: int) -> Tensor:
-        # Sparse mm has no bf16/fp16 CUDA kernel, so run propagation in fp32 and cast back.
-        propagated = torch.sparse.mm(self._adj, h.float()).to(h.dtype)
+        # Sparse mm has no bf16/fp16 CUDA kernel. Disabling autocast is required (not just
+        # casting h to fp32): under autocast the op's inputs would otherwise be re-cast to
+        # the low-precision dtype, re-triggering the error.
+        device_type = "cuda" if h.is_cuda else "cpu"
+        with torch.autocast(device_type=device_type, enabled=False):
+            propagated = torch.sparse.mm(self._adj, h.float()).to(h.dtype)
         return (1 - self.lam) * h + self.lam * propagated
