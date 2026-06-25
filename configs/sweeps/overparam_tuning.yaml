@@ -32,7 +32,7 @@ parameters:
   model.network.hidden_channels:
     values: [64, 128, 256, 512, 1024]
   model.network.num_layers:
-    values: [2, 4, 8]
+    values: [2, 4, 8, 16]
   model.optimizer.weight_decay:
     values: [0.0, 5.e-4]
   model.network.dropout:
