@@ -8,10 +8,11 @@ git clone <ssh url>
 uv sync
 ```
 
-### (Optional) Install pre-commit
+After cloning, run the `build` task to sync the environment, install pre-commit, and scaffold a
+`.env` file — then fill in the environment variables (`DATA_PATH`, `WANDB_ENTITY`, etc.) as required:
 
 ```bash
-pre-commit install
+invoke build
 ```
 
 ## Running Experiments
