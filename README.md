@@ -70,6 +70,21 @@ wandb sweep configs/sweeps/main_results.yaml && wandb agent <sweep_id>
 wandb sweep configs/sweeps/interpolation.yaml && wandb agent <sweep_id>  # appendix: 0 training error
 ```
 
+### Running sweeps under a wall-time limit
+
+Grid sweeps resume for free: re-running `wandb agent <sweep_id>` only runs the configs not yet
+done. On a cluster with a hard wall-time limit, use `scripts/run_sweep.sh <sweep_id>`, which runs
+one run at a time and stops *before* starting a run that would not finish in the budget (so no run
+is killed mid-training). Re-submitting the same command resumes the sweep:
+
+```bash
+WALL_LIMIT_SEC=86400 SAFETY_MARGIN_SEC=1800 scripts/run_sweep.sh <sweep_id>
+```
+
+To chain jobs so the next starts automatically when one ends (SLURM), submit with
+`--dependency=afterany:<prev_jobid>`, each job calling `run_sweep.sh` with the same sweep id (see
+the header of the script).
+
 Generate the figures from logged runs:
 
 ```bash

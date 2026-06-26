@@ -6,7 +6,6 @@ from graph_overparam.utils import (
     instantiate_callbacks,
     get_ckpt_path,
     model_config_from_id,
-    get_current_time,
 )
 import pytorch_lightning as pl
 import os
@@ -54,6 +53,9 @@ def my_app(cfg: DictConfig) -> None:
 
     logger.info("Config:\n%s", yaml.dump(config, default_flow_style=False, sort_keys=False))
 
+    # For new runs, let W&B assign a unique run id (id=None). This avoids run-id collisions
+    # when several agents of the same sweep run in parallel; the start time is recorded by
+    # W&B as `createdAt`. An explicit id is only used to resume an existing run.
     if cfg.continue_from_id:
         id = str(cfg.continue_from_id)
         assert cfg.ckpt_filename is not None, "'ckpt_filename' must be provided when continue_from_id is set."
@@ -61,18 +63,17 @@ def my_app(cfg: DictConfig) -> None:
         logger.info(f"Continuing from id: {id}.\n Using checkpoint path: {ckpt_path}")
 
     elif cfg.ckpt_filename is not None:
-        id = get_current_time()
-        ckpt_path = cfg.ckpt_filename
+        id = None
         assert (
             "/" in cfg.ckpt_filename
         ), "'ckpt_filename' must be in the format '<id>/<filename>' when continuing from a specific checkpoint."
         ckpt_id, filename = cfg.ckpt_filename.split("/")
         ckpt_path = get_ckpt_path(ckpt_id, filename)
-        logger.info(f"Starting a new run with id: {id}.\n Using checkpoint path: {ckpt_path}")
+        logger.info(f"Starting a new run from checkpoint path: {ckpt_path}")
 
     else:
-        id, ckpt_path = get_current_time(), None
-        logger.info(f"Starting a new run with id: {id}.")
+        id, ckpt_path = None, None
+        logger.info("Starting a new run.")
 
     wandblogger = WandbLogger(
         **cfg.logger,
