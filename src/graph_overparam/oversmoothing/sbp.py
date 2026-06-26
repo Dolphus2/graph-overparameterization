@@ -15,23 +15,27 @@ class SBPStrategy(OversmoothingStrategy):
 
         h <- (1 - lam) * h + lam * A_signed @ h
 
-    Edges between nodes of different classes get a negative sign, which repels their
-    representations instead of averaging them and thereby counteracts oversmoothing
-    (structural balance theory: "the enemy of my friend is my enemy").
+    Edges between dissimilar nodes get a negative sign, which repels their representations
+    instead of averaging them and thereby counteracts oversmoothing (structural balance
+    theory: "the enemy of my friend is my enemy").
 
-    Edge signs are derived from node labels where available (transductive node
-    classification: both endpoints in the training mask). For datasets without
-    node-level training labels, signs fall back to the cosine similarity of the
-    input node features: edges between dissimilar nodes (similarity < `threshold`)
-    are treated as negative.
+    Signs are assigned to *every* edge from feature (dis)similarity, so the (typically vast)
+    majority of unlabeled nodes contribute: an edge is negative when its cosine similarity is
+    below the graph's mean similarity (offset by `threshold`). The similarity is measured
+    relative to the graph mean so the rule works regardless of feature scale/sign (e.g.
+    PubMed's non-negative TF-IDF features, whose cosine similarity is always >= 0). Where
+    both endpoints are labeled training nodes, the true label agreement overrides the
+    feature-based sign (same class -> +1, different class -> -1).
 
     Since the signed propagation is a separate step, this strategy is agnostic to
     the conv type and works with convs that do not support edge weights (e.g. GAT).
 
     Args:
         lam: Mixing coefficient of the signed propagation step.
-        threshold: Cosine-similarity threshold below which an edge is treated as
-            negative when no node labels are available.
+        threshold: Offset (in cosine-similarity units) added to the graph mean similarity to
+            set the negative-sign cutoff: an edge is negative when its similarity is below
+            `mean + threshold`. 0 signs the below-average-similarity edges; lower values sign
+            fewer edges.
     """
 
     def __init__(self, lam: float = 0.5, threshold: float = 0.0):
@@ -41,18 +45,20 @@ class SBPStrategy(OversmoothingStrategy):
 
     def _edge_signs(self, data: Data) -> Tensor:
         src, dst = data.edge_index
-        signs = torch.ones(data.edge_index.size(1), device=data.edge_index.device)
 
+        # Feature (dis)similarity for every edge, relative to the graph mean similarity.
+        x = data.x.float()
+        sim = F.cosine_similarity(x[src], x[dst], dim=-1)
+        signs = torch.ones(sim.size(0), device=sim.device)
+        signs[sim - sim.mean() < self.threshold] = -1.0
+
+        # Where both endpoints are labeled training nodes, trust the labels over features.
         train_mask = getattr(data, "train_mask", None)
         if train_mask is not None and data.y is not None and data.y.dim() == 1:
-            # Label agreement, only on edges where both endpoints are training nodes.
             known = train_mask[src] & train_mask[dst]
-            disagree = known & (data.y[src] != data.y[dst])
-            signs[disagree] = -1.0
-        else:
-            x = data.x.float()
-            sim = F.cosine_similarity(x[src], x[dst], dim=-1)
-            signs[sim < self.threshold] = -1.0
+            same_label = data.y[src] == data.y[dst]
+            signs[known & same_label] = 1.0
+            signs[known & ~same_label] = -1.0
 
         return signs
 
