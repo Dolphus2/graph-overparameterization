@@ -12,10 +12,12 @@ from graph_overparam.oversmoothing import (
     CompositeStrategy,
     ContraNormStrategy,
     DropEdgeStrategy,
+    GraphCONStrategy,
     JumpingKnowledgeStrategy,
     NoStrategy,
     ResidualStrategy,
     SBPStrategy,
+    SheafDiffusionStrategy,
     UNetSkipStrategy,
 )
 from graph_overparam.oversmoothing.afrc import afr3_rewire, augmented_forman_curvature
@@ -39,6 +41,8 @@ STRATEGIES = [
     DropEdgeStrategy,
     ContraNormStrategy,
     AFRCRewiringStrategy,
+    GraphCONStrategy,
+    SheafDiffusionStrategy,
 ]
 
 
@@ -291,6 +295,45 @@ def test_afrc_rewiring_caches():
     first = strategy._cached_edge_index
     strategy.begin(data)
     assert strategy._cached_edge_index is first  # not recomputed for the same graph
+
+
+def test_graphcon_resets_velocity_between_forwards():
+    data = make_node_graph()
+    strategy = GraphCONStrategy()
+    strategy.setup(IN_CHANNELS, 3)
+    strategy.begin(data)
+    assert strategy._velocity is None
+    strategy.post_conv(torch.randn(data.num_nodes, IN_CHANNELS), torch.randn(data.num_nodes, IN_CHANNELS), 0)
+    assert strategy._velocity is not None
+    strategy.begin(data)  # new forward
+    assert strategy._velocity is None
+
+
+def test_graphcon_non_degenerate_at_unit_params():
+    """The IMEX step must not collapse to a plain GNN (X_n != h) at dt=alpha=gamma=1."""
+    strategy = GraphCONStrategy(dt=1.0, alpha=1.0, gamma=1.0)
+    strategy.setup(IN_CHANNELS, 1)
+    strategy.begin(make_node_graph())
+    h = torch.randn(20, IN_CHANNELS)
+    h_in = torch.randn(20, IN_CHANNELS)
+    out = strategy.post_conv(h, h_in, 0)
+    assert not torch.allclose(out, h)
+
+
+def test_sheaf_has_learnable_restriction_maps():
+    data = make_node_graph()
+    network = GraphNetwork(
+        in_channels=IN_CHANNELS,
+        out_channels=NUM_CLASSES,
+        hidden_channels=16,
+        num_layers=2,
+        strategy=SheafDiffusionStrategy(),
+    )
+    # the per-layer restriction maps are trainable parameters of the network
+    assert any("restriction" in name for name, _ in network.named_parameters())
+    out = network(data)
+    out.sum().backward()
+    assert network.strategy.restriction[0].weight.grad is not None
 
 
 def test_gat_with_heads():

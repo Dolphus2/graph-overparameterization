@@ -25,6 +25,8 @@ parameters:
       - dropedge
       - contranorm
       - afrc
+      - graphcon
+      - sheaf
       - batchnorm_residual
       - batchnorm_unet
       - batchnorm_sbp
