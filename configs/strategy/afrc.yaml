@@ -1,0 +1,4 @@
+_target_: graph_overparam.oversmoothing.AFRCRewiringStrategy
+num_iterations: 20
+num_add: 1
+num_remove: 1

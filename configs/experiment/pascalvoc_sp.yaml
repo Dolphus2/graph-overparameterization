@@ -6,7 +6,7 @@ defaults:
   - override /trainer: gpu
   - override /data: pascalvoc_sp
   - override /model: graph_model
-  - override /callbacks: standard
+  - override /callbacks: graph
   - override /logger: default
 
 project_name: 'graph_overparam'

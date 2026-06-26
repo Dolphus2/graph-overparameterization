@@ -1,0 +1,2 @@
+_target_: graph_overparam.oversmoothing.DropEdgeStrategy
+drop_prob: 0.5

@@ -1,0 +1,4 @@
+# Standard callbacks plus oversmoothing diagnostics, for the graph experiments.
+defaults:
+  - standard
+  - oversmoothing

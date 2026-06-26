@@ -34,6 +34,8 @@ class GraphNetwork(nn.Module):
         heads: Number of attention heads (only used by "gat"). Must divide `hidden_channels`.
         readout: `None` for node-level outputs, "mean" for graph-level outputs
             (global mean pooling over nodes before the decoder).
+        he_init: If True, (re)initialize all linear weights with He/Kaiming normal init
+            (suited to the ReLU activations) instead of the convs' default initialization.
     """
 
     def __init__(
@@ -47,6 +49,7 @@ class GraphNetwork(nn.Module):
         dropout: float = 0.0,
         heads: int = 1,
         readout: Optional[str] = None,
+        he_init: bool = False,
     ):
         super().__init__()
         assert conv_type in CONV_TYPES, f"conv_type must be one of {list(CONV_TYPES)}, got '{conv_type}'."
@@ -71,18 +74,35 @@ class GraphNetwork(nn.Module):
         self.dropout = nn.Dropout(dropout)
         self.decoder = nn.Linear(hidden_channels * self.strategy.width_multiplier, out_channels)
 
+        # The final node embedding (post conv-stack, pre-readout) of the last forward pass,
+        # exposed for oversmoothing diagnostics. See OversmoothingCallback.
+        self.node_embedding: Optional[Tensor] = None
+
+        if he_init:
+            self._apply_he_init()
+
+    def _apply_he_init(self) -> None:
+        """He/Kaiming-normal init for every linear weight (encoder, decoder and conv internals)."""
+        for module in self.modules():
+            if isinstance(module, nn.Linear):
+                nn.init.kaiming_normal_(module.weight, nonlinearity="relu")
+                if module.bias is not None:
+                    nn.init.zeros_(module.bias)
+
     def forward(self, data: Data) -> Tensor:
         h = self.encoder(data.x.float())
         self.strategy.begin(data)
+        edge_index = self.strategy.edge_index(data, data.edge_index)
 
         for layer_idx, conv in enumerate(self.convs):
             h_in = h
-            h = conv(h, data.edge_index)
+            h = conv(h, edge_index)
             h = self.act(h)
             h = self.dropout(h)
             h = self.strategy.post_conv(h, h_in, layer_idx)
 
         h = self.strategy.finalize(h)
+        self.node_embedding = h.detach()
 
         if self.readout == "mean":
             h = global_mean_pool(h, data.batch)

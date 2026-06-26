@@ -4,12 +4,13 @@ network:
   _target_: graph_overparam.networks.GraphNetwork
   in_channels: ???
   out_channels: ???
-  hidden_channels: 64
+  hidden_channels: 256
   num_layers: 4
   conv_type: gcn
   dropout: 0.0
   heads: 1
   readout: null
+  he_init: false
 
 defaults:
   - /optimizer: adamw

@@ -22,6 +22,8 @@ def main():
     parser.add_argument("--entity", default=None, help="wandb entity (defaults to WANDB_ENTITY)")
     parser.add_argument("--project", default="graph_overparam")
     parser.add_argument("--output", default="plots/cache.json")
+    parser.add_argument("--sweeps", nargs="*", default=None, help="restrict to these wandb sweep ids")
+    parser.add_argument("--tags", nargs="*", default=None, help="restrict to runs with any of these tags")
     parser.add_argument(
         "--no-history",
         action="store_true",
@@ -34,6 +36,8 @@ def main():
         args.output,
         args.entity,
         args.project,
+        sweeps=args.sweeps,
+        tags=args.tags,
         with_history=not args.no_history,
         history_samples=args.history_samples,
     )

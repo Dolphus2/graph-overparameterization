@@ -7,13 +7,24 @@ from graph_overparam.lightning_modules import GraphPredictionModule, NodeClassif
 from graph_overparam.networks import GraphNetwork
 from graph_overparam.networks.graph import CONV_TYPES
 from graph_overparam.oversmoothing import (
+    AFRCRewiringStrategy,
     BatchNormStrategy,
     CompositeStrategy,
+    ContraNormStrategy,
+    DropEdgeStrategy,
     JumpingKnowledgeStrategy,
     NoStrategy,
     ResidualStrategy,
     SBPStrategy,
     UNetSkipStrategy,
+)
+from graph_overparam.oversmoothing.afrc import afr3_rewire, augmented_forman_curvature
+from graph_overparam.oversmoothing.metrics import (
+    dirichlet_energy,
+    effective_rank,
+    feature_norm,
+    mad,
+    zero_fraction,
 )
 
 IN_CHANNELS = 8
@@ -25,6 +36,9 @@ STRATEGIES = [
     UNetSkipStrategy,
     JumpingKnowledgeStrategy,
     SBPStrategy,
+    DropEdgeStrategy,
+    ContraNormStrategy,
+    AFRCRewiringStrategy,
 ]
 
 
@@ -160,6 +174,123 @@ def test_sbp_post_conv_low_precision(dtype):
     out = strategy.post_conv(h, h, 0)
     assert out.dtype == dtype
     assert torch.isfinite(out.float()).all()
+
+
+def test_sbp_network_under_autocast():
+    """SBP must run under mixed-precision autocast (sparse mm is forced to fp32 internally)."""
+    data = make_node_graph()
+    network = GraphNetwork(
+        in_channels=IN_CHANNELS, out_channels=NUM_CLASSES, hidden_channels=16, num_layers=3, strategy=SBPStrategy()
+    )
+    with torch.autocast(device_type="cpu", dtype=torch.bfloat16):
+        out = network(data)
+    assert out.shape == (data.num_nodes, NUM_CLASSES)
+    assert torch.isfinite(out.float()).all()
+
+
+def test_oversmoothing_metrics_on_constant_features():
+    """Constant features = maximally oversmoothed: zero energy/MAD, rank 1."""
+    num_nodes = 20
+    edge_index = torch.randint(0, num_nodes, (2, 4 * num_nodes))
+    x = torch.ones(num_nodes, 5)
+
+    assert torch.isclose(dirichlet_energy(x, edge_index), torch.tensor(0.0))
+    assert torch.isclose(mad(x, edge_index), torch.tensor(0.0), atol=1e-6)
+    assert torch.isclose(effective_rank(x), torch.tensor(1.0), atol=1e-4)
+
+
+def test_oversmoothing_metrics_distinguish_smooth_from_varied():
+    num_nodes = 30
+    edge_index = torch.randint(0, num_nodes, (2, 5 * num_nodes))
+    varied = torch.randn(num_nodes, 8)
+    smooth = torch.ones(num_nodes, 8) + 0.01 * torch.randn(num_nodes, 8)
+
+    assert dirichlet_energy(varied, edge_index) > dirichlet_energy(smooth, edge_index)
+    assert effective_rank(varied) > effective_rank(smooth)
+
+
+def test_zero_collapse_metrics():
+    zeros = torch.zeros(10, 4)
+    assert torch.isclose(zero_fraction(zeros), torch.tensor(1.0))
+    assert torch.isclose(feature_norm(zeros), torch.tensor(0.0))
+
+    nonzero = torch.ones(10, 4)
+    assert torch.isclose(zero_fraction(nonzero), torch.tensor(0.0))
+    assert feature_norm(nonzero) > 0
+
+
+def test_network_exposes_node_embedding():
+    data = make_node_graph()
+    network = GraphNetwork(in_channels=IN_CHANNELS, out_channels=NUM_CLASSES, hidden_channels=16, num_layers=3)
+    network(data)
+    assert network.node_embedding is not None
+    assert network.node_embedding.shape == (data.num_nodes, 16)
+    assert not network.node_embedding.requires_grad
+
+
+def test_he_init_runs_and_changes_weights():
+    kwargs = dict(in_channels=IN_CHANNELS, out_channels=NUM_CLASSES, hidden_channels=16, num_layers=2)
+    torch.manual_seed(0)
+    default = GraphNetwork(**kwargs)
+    torch.manual_seed(0)
+    he = GraphNetwork(**kwargs, he_init=True)
+    assert not torch.equal(default.encoder.weight, he.encoder.weight)
+    assert he(make_node_graph()).shape == (make_node_graph().num_nodes, NUM_CLASSES)
+
+
+def test_dropedge_drops_only_in_training():
+    data = make_node_graph()
+    strategy = DropEdgeStrategy(drop_prob=0.5)
+    strategy.setup(IN_CHANNELS, 2)
+
+    strategy.train()
+    strategy.begin(data)
+    dropped = strategy.edge_index(data, data.edge_index)
+    assert dropped.size(1) < data.edge_index.size(1)
+
+    strategy.eval()
+    strategy.begin(data)
+    kept = strategy.edge_index(data, data.edge_index)
+    assert kept.size(1) == data.edge_index.size(1)
+
+
+def test_dropedge_network_eval_uses_full_graph():
+    data = make_node_graph()
+    network = GraphNetwork(
+        in_channels=IN_CHANNELS, out_channels=NUM_CLASSES, hidden_channels=16, num_layers=2, strategy=DropEdgeStrategy()
+    )
+    network.eval()
+    assert network(data).shape == (data.num_nodes, NUM_CLASSES)
+
+
+def test_contranorm_spreads_collapsed_features():
+    """ContraNorm should increase the spread of near-identical (oversmoothed) features."""
+    strategy = ContraNormStrategy(scale=0.5)
+    strategy.setup(8, 1)
+    collapsed = torch.ones(12, 8) + 0.001 * torch.randn(12, 8)
+    out = strategy.post_conv(collapsed, collapsed, 0)
+    # after LayerNorm + contrastive term, pairwise variance across nodes should grow
+    assert out.std(dim=0).mean() > collapsed.std(dim=0).mean()
+
+
+def test_afrc_curvature_on_triangle():
+    # Triangle: every node has degree 2 and each edge sits on exactly 1 triangle.
+    edge_index = torch.tensor([[0, 1, 2, 1, 2, 0], [1, 2, 0, 0, 1, 2]])
+    adj = [{1, 2}, {0, 2}, {0, 1}]
+    # AFRC = 4 - 2 - 2 + 3*1 = 3
+    assert augmented_forman_curvature(adj, 0, 1) == 3
+    # rewiring a triangle should return a valid symmetric edge_index
+    rewired = afr3_rewire(edge_index, 3, num_iterations=2, num_add=1, num_remove=1)
+    assert rewired.dim() == 2 and rewired.size(0) == 2
+
+
+def test_afrc_rewiring_caches():
+    data = make_node_graph()
+    strategy = AFRCRewiringStrategy(num_iterations=3)
+    strategy.begin(data)
+    first = strategy._cached_edge_index
+    strategy.begin(data)
+    assert strategy._cached_edge_index is first  # not recomputed for the same graph
 
 
 def test_gat_with_heads():

@@ -51,8 +51,9 @@ python main.py experiment=<experiment-name> ckpt_filepath=<filepath>
 The current pipeline studies overparameterized graph models and oversmoothing mitigation strategies:
 
 - **Architectures** (`model.network.conv_type`): `gnn` (GraphConv), `gcn` (GCNConv), `gat` (GATConv) — one flexible network in `networks/graph.py`.
-- **Oversmoothing mitigation strategies** (`strategy@model.network.strategy`, code in `oversmoothing/`): `none`, `batchnorm`, `residual`, `unet` (mirrored long skips), `jumping_knowledge`, `sbp` (signed graphs / structurally balanced propagation). Batch normalization can also be **stacked** with any other strategy via the composite configs `batchnorm_residual`, `batchnorm_unet`, `batchnorm_jumping_knowledge`, `batchnorm_sbp` (a `CompositeStrategy` chains the per-layer hooks). To build other combinations, write a config targeting `graph_overparam.oversmoothing.CompositeStrategy` with a `strategies` list.
-- **Depth** (`model.network.num_layers`).
+- **Oversmoothing mitigation strategies** (`strategy@model.network.strategy`, code in `oversmoothing/`): `none`, `batchnorm`, `residual`, `unet` (mirrored long skips), `jumping_knowledge`, `sbp` (signed graphs / structurally balanced propagation), `dropedge` (random edge dropping, Rong et al. 2020), `contranorm` (contrastive normalization, Guo et al. 2023) and `afrc` (Augmented Forman-Ricci curvature rewiring, Fesser & Weber 2023). Batch normalization can also be **stacked** with any other strategy via the composite configs `batchnorm_residual`, `batchnorm_unet`, `batchnorm_jumping_knowledge`, `batchnorm_sbp` (a `CompositeStrategy` chains the per-layer hooks). To build other combinations, write a config targeting `graph_overparam.oversmoothing.CompositeStrategy` with a `strategies` list. New strategies subclass `OversmoothingStrategy` and hook into the conv loop (`begin`/`edge_index`/`post_conv`/`finalize`).
+- **Depth** (`model.network.num_layers`) and **width** (`model.network.hidden_channels`).
+- **Initialization** (`model.network.he_init`): set `true` for He/Kaiming-normal init of all linear weights instead of the convs' defaults.
 - **Datasets** (`experiment=...`): main: `pubmed`, `chameleon` (transductive node classification); proof of concept: `peptides_func`, `peptides_struct`, `pascalvoc_sp`, `coco_sp` (LRGB). All download automatically into `DATA_PATH` on first use.
 
 Example run:
@@ -76,16 +77,49 @@ python -m graph_overparam.plots.main_results --project graph_overparam   # accur
 python -m graph_overparam.plots.interpolation --project graph_overparam --dataset pubmed
 ```
 
-The main results plot defaults to validation accuracy (`--metric val_acc`). Train-phase runs
-also log the final test metrics (the val-best checkpoint is evaluated on the test set after
-fitting, controlled by `test_after_fit`), so pass `--metric test_acc` explicitly to plot test
-accuracy instead.
+The main results plot (`main_results.py`) plots any logged metric vs depth, one line per
+strategy, in an architecture-by-dataset grid — so the same script produces the **model
+capacity** plots and the **oversmoothing measure** plots, just with a different `--metric`:
+
+```bash
+python -m graph_overparam.plots.main_results --metric train_error      # capacity: training error vs depth
+python -m graph_overparam.plots.main_results --metric dirichlet_energy # oversmoothing vs depth
+python -m graph_overparam.plots.main_results --metric effective_rank
+python -m graph_overparam.plots.main_results --metric mad
+python -m graph_overparam.plots.main_results --metric zero_fraction    # degree of 0-collapse
+```
+
+**Oversmoothing measures.** During validation, `OversmoothingCallback` (in the `graph`
+callbacks group, used by every graph experiment) logs diagnostics on the final node
+embedding: `dirichlet_energy`, `mad`, `effective_rank` (smoothness / rank collapse) and
+`zero_fraction`, `feature_norm` (collapse to the zero vector). Plotting these vs depth shows
+how fast each strategy oversmooths and whether it limits capacity.
+
+**Two test setups.** When `test_after_fit` is on, each run logs test metrics twice: for the
+final-epoch weights (`test_acc_final`, `test_error_final`, ...) and for the early-stopping /
+val-best checkpoint (`test_acc_earlystop`, ...). Produce the main results plot for each:
+
+```bash
+python -m graph_overparam.plots.main_results --metric test_error_final
+python -m graph_overparam.plots.main_results --metric test_error_earlystop
+```
+
+The default metric is `val_acc`.
 
 The main-results and interpolation sweeps log to the same project but tag their runs with
 `run_kind` (`main_results` / `interpolation`). The plots filter on it automatically — the grid
 excludes interpolation runs, and the interpolation plot keeps only `run_kind=interpolation`
 (override with `--kind any`). The interpolation plot also has a `--limit` (default 20) since it
 fetches per-run history.
+
+To restrict a plot (or a backup) to specific runs — e.g. to ignore older or crashed runs —
+pass `--sweeps <id> [<id> ...]` and/or `--tags <tag> [<tag> ...]`. These are applied as a
+server-side W&B filter (always together with `state == finished`, so crashed runs are excluded):
+
+```bash
+python -m graph_overparam.plots.main_results --sweeps abc123 def456
+python -m graph_overparam.plots.main_results --tags v2
+```
 
 ### Offline / cached plotting
 

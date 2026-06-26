@@ -5,7 +5,7 @@
 # Change the 'experiment=...' line to sweep a different dataset
 # (pubmed, chameleon, peptides_func, peptides_struct, pascalvoc_sp, coco_sp).
 
-name: main_results_pubmed
+name: main_results_chameleon
 entity: gabrielruge-technical-university-of-denmark
 project: graph_overparam
 method: grid
@@ -21,25 +21,23 @@ parameters:
     # individual strategies, plus batch normalization stacked with each of the others
     values:
       - none
-      - batchnorm
-      - residual
-      - unet
-      - jumping_knowledge
       - sbp
+      - dropedge
+      - contranorm
+      - afrc
       - batchnorm_residual
       - batchnorm_unet
-      - batchnorm_jumping_knowledge
       - batchnorm_sbp
   model.network.num_layers:
     values: [2, 4, 8, 16, 32, 64]
   seed:
-    values: [42, 43, 44]
+    values: [42] # Run multiple runs later
 
 command:
   - ${env}
   - python
   - -m
   - graph_overparam
-  - experiment=pubmed
+  - experiment=chameleon
   - +run_kind=main_results
   - ${args_no_hyphens}

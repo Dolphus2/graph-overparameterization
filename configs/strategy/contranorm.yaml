@@ -1,0 +1,3 @@
+_target_: graph_overparam.oversmoothing.ContraNormStrategy
+scale: 0.2
+temp: 1.0
