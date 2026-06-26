@@ -19,6 +19,10 @@ parameters:
       - none
       - batchnorm_residual
       - sbp
+      - graphcon
+      - dropedge
+      - contranorm
+      - afrc
   model.network.hidden_channels:
     values: [64, 256]
   model.network.num_layers:
