@@ -90,15 +90,30 @@ def _dewrap_config(config: dict) -> dict:
 
 
 _RUNS_QUERY = """
-query Runs($entity: String!, $project: String!, $cursor: String) {
+query Runs($entity: String!, $project: String!, $cursor: String, $filters: JSONString) {
   project(name: $project, entityName: $entity) {
-    runs(first: 200, after: $cursor) {
+    runs(first: 200, after: $cursor, filters: $filters) {
       edges { node { name state config summaryMetrics } }
       pageInfo { hasNextPage endCursor }
     }
   }
 }
 """
+
+
+def _runs_filter(sweeps: list[str] | None, tags: list[str] | None) -> str:
+    """
+    Build the MongoDB-style `filters` JSON for the W&B `runs` query. Always restricts to
+    finished runs; optionally restricts to the given sweep ids and/or tags (a run matches
+    if it belongs to any of the given sweeps / has any of the given tags).
+    """
+    filters: dict = {"state": "finished"}
+    if sweeps:
+        filters["sweep"] = {"$in": list(sweeps)}
+    if tags:
+        filters["tags"] = {"$in": list(tags)}
+    return json.dumps(filters)
+
 
 _HISTORY_QUERY = """
 query History($entity: String!, $project: String!, $run: String!, $samples: Int!) {
@@ -147,13 +162,19 @@ def run_record(name: str, config: dict, summary: dict) -> dict | None:
     return record
 
 
-def fetch_records(entity: str | None, project: str) -> list[dict]:
-    """Fetch all finished runs of a W&B project as flat records (see `run_record`)."""
+def fetch_records(
+    entity: str | None, project: str, sweeps: list[str] | None = None, tags: list[str] | None = None
+) -> list[dict]:
+    """
+    Fetch finished runs of a W&B project as flat records (see `run_record`).
+    Optionally restrict to the given sweep ids and/or tags (server-side filter).
+    """
     entity = _resolve_entity(entity)
+    filters = _runs_filter(sweeps, tags)
     records: list[dict] = []
     cursor = None
     while True:
-        data = _gql(_RUNS_QUERY, {"entity": entity, "project": project, "cursor": cursor})
+        data = _gql(_RUNS_QUERY, {"entity": entity, "project": project, "cursor": cursor, "filters": filters})
         proj = data["project"]
         if proj is None:
             raise RuntimeError(f"Could not find project '{entity}/{project}'.")
@@ -169,7 +190,7 @@ def fetch_records(entity: str | None, project: str) -> list[dict]:
             break
         cursor = runs["pageInfo"]["endCursor"]
 
-    logger.info("Fetched %d usable runs from %s/%s.", len(records), entity, project)
+    logger.info("Fetched %d usable runs from %s/%s (sweeps=%s, tags=%s).", len(records), entity, project, sweeps, tags)
     return records
 
 
@@ -188,8 +209,9 @@ def history_series(rows: list[dict], key: str) -> tuple[list[float], list[float]
     steps: list[float] = []
     values: list[float] = []
     for row in rows:
-        if row.get(key) is not None:
-            steps.append(row.get("_step"))
+        step = row.get("_step")
+        if row.get(key) is not None and step is not None:
+            steps.append(step)
             values.append(row[key])
     return steps, values
 
@@ -202,16 +224,23 @@ def fetch_history(
 
 
 def save_to_disk(
-    path: str, entity: str | None, project: str, with_history: bool = True, history_samples: int = 2000
+    path: str,
+    entity: str | None,
+    project: str,
+    sweeps: list[str] | None = None,
+    tags: list[str] | None = None,
+    with_history: bool = True,
+    history_samples: int = 2000,
 ) -> None:
     """
     Back up a project's runs to a single JSON file so the plots can be regenerated offline.
 
     Stores the flat records (config-derived fields + summary metrics) and, optionally, the
     sampled per-run history needed by the interpolation plot. History is fetched one run at
-    a time, so `with_history=False` gives a much faster records-only backup.
+    a time, so `with_history=False` gives a much faster records-only backup. Optionally
+    restrict to the given sweep ids and/or tags.
     """
-    records = fetch_records(entity, project)
+    records = fetch_records(entity, project, sweeps=sweeps, tags=tags)
     history: dict[str, list[dict]] = {}
     if with_history:
         for i, record in enumerate(records, start=1):

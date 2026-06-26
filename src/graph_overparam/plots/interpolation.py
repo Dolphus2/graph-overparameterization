@@ -41,6 +41,8 @@ def main():
         default=20,
         help="max number of runs to plot history for (history is fetched per run, so this bounds runtime)",
     )
+    parser.add_argument("--sweeps", nargs="*", default=None, help="restrict to these wandb sweep ids")
+    parser.add_argument("--tags", nargs="*", default=None, help="restrict to runs with any of these tags")
     parser.add_argument("--cache", default=None, help="path to a backup JSON (see plots.backup); skips W&B if set")
     parser.add_argument("--output", default="plots/interpolation")
     args = parser.parse_args()
@@ -50,7 +52,7 @@ def main():
         logger.info("Loading runs from cache %s", args.cache)
         records, history_map = load_from_disk(args.cache)
     else:
-        records = fetch_records(args.entity, args.project)
+        records = fetch_records(args.entity, args.project, sweeps=args.sweeps, tags=args.tags)
         history_map = {}
 
     if args.kind != "any":

@@ -13,10 +13,16 @@ metric:
 parameters:
   model.network.conv_type:
     values: [gnn, gcn, gat]
+  strategy@model.network.strategy:
+    # individual strategies, plus batch normalization stacked with each of the others
+    values:
+      - none
+      - batchnorm_residual
+      - sbp
   model.network.hidden_channels:
-    values: [256]
+    values: [64, 256]
   model.network.num_layers:
-    values: [2, 4, 8, 16]
+    values: [2, 4, 8, 16, 32, 64]
   model.optimizer.weight_decay:
     values: [0.0]
   model.network.dropout:
@@ -24,12 +30,13 @@ parameters:
   trainer.max_epochs:
     values: [2000]
 
+
 command:
   - ${env}
   - python
   - -m
   - graph_overparam
-  - experiment=pubmed
+  - experiment=chameleon
   - strategy@model.network.strategy=residual
   - +run_kind=interpolation
   - ${args_no_hyphens}

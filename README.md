@@ -112,6 +112,15 @@ excludes interpolation runs, and the interpolation plot keeps only `run_kind=int
 (override with `--kind any`). The interpolation plot also has a `--limit` (default 20) since it
 fetches per-run history.
 
+To restrict a plot (or a backup) to specific runs — e.g. to ignore older or crashed runs —
+pass `--sweeps <id> [<id> ...]` and/or `--tags <tag> [<tag> ...]`. These are applied as a
+server-side W&B filter (always together with `state == finished`, so crashed runs are excluded):
+
+```bash
+python -m graph_overparam.plots.main_results --sweeps abc123 def456
+python -m graph_overparam.plots.main_results --tags v2
+```
+
 ### Offline / cached plotting
 
 The plots query the W&B GraphQL API directly (see `plots/utils.py` for why). To freeze the data
