@@ -1,0 +1,4 @@
+_target_: graph_overparam.oversmoothing.GraphCONStrategy
+dt: 1.0
+alpha: 1.0
+gamma: 1.0

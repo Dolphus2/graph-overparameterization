@@ -9,3 +9,5 @@ from .jumping_knowledge import JumpingKnowledgeStrategy as JumpingKnowledgeStrat
 from .sbp import SBPStrategy as SBPStrategy
 from .contranorm import ContraNormStrategy as ContraNormStrategy
 from .afrc import AFRCRewiringStrategy as AFRCRewiringStrategy
+from .graphcon import GraphCONStrategy as GraphCONStrategy
+from .sheaf import SheafDiffusionStrategy as SheafDiffusionStrategy

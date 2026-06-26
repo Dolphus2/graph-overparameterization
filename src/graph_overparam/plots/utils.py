@@ -41,6 +41,8 @@ STRATEGY_LABELS = {
     "DropEdgeStrategy": "DropEdge",
     "ContraNormStrategy": "ContraNorm",
     "AFRCRewiringStrategy": "AFRC",
+    "GraphCONStrategy": "GraphCON",
+    "SheafDiffusionStrategy": "Sheaf",
 }
 
 

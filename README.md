@@ -51,7 +51,7 @@ python main.py experiment=<experiment-name> ckpt_filepath=<filepath>
 The current pipeline studies overparameterized graph models and oversmoothing mitigation strategies:
 
 - **Architectures** (`model.network.conv_type`): `gnn` (GraphConv), `gcn` (GCNConv), `gat` (GATConv) — one flexible network in `networks/graph.py`.
-- **Oversmoothing mitigation strategies** (`strategy@model.network.strategy`, code in `oversmoothing/`): `none`, `batchnorm`, `residual`, `unet` (mirrored long skips), `jumping_knowledge`, `sbp` (signed graphs / structurally balanced propagation), `dropedge` (random edge dropping, Rong et al. 2020), `contranorm` (contrastive normalization, Guo et al. 2023) and `afrc` (Augmented Forman-Ricci curvature rewiring, Fesser & Weber 2023). Batch normalization can also be **stacked** with any other strategy via the composite configs `batchnorm_residual`, `batchnorm_unet`, `batchnorm_jumping_knowledge`, `batchnorm_sbp` (a `CompositeStrategy` chains the per-layer hooks). To build other combinations, write a config targeting `graph_overparam.oversmoothing.CompositeStrategy` with a `strategies` list. New strategies subclass `OversmoothingStrategy` and hook into the conv loop (`begin`/`edge_index`/`post_conv`/`finalize`).
+- **Oversmoothing mitigation strategies** (`strategy@model.network.strategy`, code in `oversmoothing/`): `none`, `batchnorm`, `residual`, `unet` (mirrored long skips), `jumping_knowledge`, `sbp` (signed graphs / structurally balanced propagation), `dropedge` (random edge dropping, Rong et al. 2020), `contranorm` (contrastive normalization, Guo et al. 2023), `afrc` (Augmented Forman-Ricci curvature rewiring, Fesser & Weber 2023), `graphcon` (graph-coupled oscillator dynamics, Rusch et al. 2022) and `sheaf` (diagonal Neural Sheaf Diffusion add-on, Bodnar et al. 2022). A **faithful, network-level** Neural Sheaf Diffusion (learned `d`-dimensional stalks, diagonal/general/orthogonal restriction maps, normalized sheaf Laplacian) is also available as a separate architecture via `model=sheaf_model` (see `networks/sheaf.py`), e.g. `train experiment=chameleon model=sheaf_model model.network.restriction=orthogonal`. Batch normalization can also be **stacked** with any other strategy via the composite configs `batchnorm_residual`, `batchnorm_unet`, `batchnorm_jumping_knowledge`, `batchnorm_sbp` (a `CompositeStrategy` chains the per-layer hooks). To build other combinations, write a config targeting `graph_overparam.oversmoothing.CompositeStrategy` with a `strategies` list. New strategies subclass `OversmoothingStrategy` and hook into the conv loop (`begin`/`edge_index`/`post_conv`/`finalize`).
 - **Depth** (`model.network.num_layers`) and **width** (`model.network.hidden_channels`).
 - **Initialization** (`model.network.he_init`): set `true` for He/Kaiming-normal init of all linear weights instead of the convs' defaults.
 - **Datasets** (`experiment=...`): main: `pubmed`, `chameleon` (transductive node classification); proof of concept: `peptides_func`, `peptides_struct`, `pascalvoc_sp`, `coco_sp` (LRGB). All download automatically into `DATA_PATH` on first use.
@@ -69,6 +69,21 @@ Sweep the full architecture x strategy x depth grid (edit the `experiment=` line
 wandb sweep configs/sweeps/main_results.yaml && wandb agent <sweep_id>
 wandb sweep configs/sweeps/interpolation.yaml && wandb agent <sweep_id>  # appendix: 0 training error
 ```
+
+### Running sweeps under a wall-time limit
+
+Grid sweeps resume for free: re-running `wandb agent <sweep_id>` only runs the configs not yet
+done. On a cluster with a hard wall-time limit, use `scripts/run_sweep.sh <sweep_id>`, which runs
+one run at a time and stops *before* starting a run that would not finish in the budget (so no run
+is killed mid-training). Re-submitting the same command resumes the sweep:
+
+```bash
+WALL_LIMIT_SEC=86400 SAFETY_MARGIN_SEC=1800 scripts/run_sweep.sh <sweep_id>
+```
+
+To chain jobs so the next starts automatically when one ends (SLURM), submit with
+`--dependency=afterany:<prev_jobid>`, each job calling `run_sweep.sh` with the same sweep id (see
+the header of the script).
 
 Generate the figures from logged runs:
 
