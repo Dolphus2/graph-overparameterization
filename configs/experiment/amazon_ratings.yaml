@@ -1,0 +1,25 @@
+# @package _global_
+
+# Transductive node classification on Amazon-ratings (heterophilous; Platonov et al., 2023).
+
+defaults:
+  - override /trainer: gpu
+  - override /data: amazon_ratings
+  - override /model: node_model
+  - override /callbacks: graph
+  - override /logger: default
+
+project_name: 'graph_overparam'
+task_name: 'amazon_ratings'
+
+model:
+  network:
+    in_channels: 300
+    out_channels: 5
+  optimizer:
+    lr: 1.e-3
+    weight_decay: 0.0
+
+trainer:
+  max_epochs: 1000
+  log_every_n_steps: 1
