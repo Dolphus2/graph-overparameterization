@@ -13,7 +13,7 @@ import os
 import matplotlib.pyplot as plt
 import numpy as np
 
-from graph_overparam.plots.utils import ARCH_LABELS, fetch_records, load_from_disk
+from graph_overparam.plots.utils import ARCH_LABELS, add_interpolation_metric, fetch_records, load_from_disk
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -35,7 +35,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--entity", default=None, help="wandb entity (defaults to the logged-in entity)")
     parser.add_argument("--project", default="graph_overparam")
-    parser.add_argument("--metric", default="val_acc", help="summary metric to plot, e.g. val_acc or test_acc")
+    parser.add_argument(
+        "--metric",
+        default="val_acc",
+        help="summary metric to plot, e.g. val_acc, test_acc, or 'interpolated' (derived: fraction of runs "
+        "with train_error <= --interpolation-tol)",
+    )
+    parser.add_argument(
+        "--interpolation-tol",
+        type=float,
+        default=0.01,
+        help="train_error tolerance for the derived 'interpolated' metric (default 0.01 = >=99%% of train fit)",
+    )
     parser.add_argument("--datasets", nargs="*", default=None, help="datasets (task names) to include, in order")
     parser.add_argument("--sweeps", nargs="*", default=None, help="restrict to these wandb sweep ids")
     parser.add_argument("--tags", nargs="*", default=None, help="restrict to runs with any of these tags")
@@ -49,8 +60,14 @@ def main():
     else:
         records = fetch_records(args.entity, args.project, sweeps=args.sweeps, tags=args.tags)
 
-    # Exclude the interpolation sweep (logged to the same project) from the main grid.
-    records = [r for r in records if r.get("kind") != "interpolation" and args.metric in r]
+    if args.metric == "interpolated":
+        add_interpolation_metric(records, tol=args.interpolation_tol)
+
+    # By default exclude the interpolation sweep (logged to the same project) from the main
+    # grid; but an explicit --sweeps/--tags selection means the user chose exactly these runs.
+    if not (args.sweeps or args.tags):
+        records = [r for r in records if r.get("kind") != "interpolation"]
+    records = [r for r in records if args.metric in r]
     datasets = args.datasets or sorted({r["dataset"] for r in records})
     archs = [a for a in ARCH_LABELS if any(r["arch"] == a for r in records)]
     strategies = sorted({r["strategy"] for r in records})

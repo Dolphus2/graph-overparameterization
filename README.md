@@ -90,6 +90,8 @@ Generate the figures from logged runs:
 
 ```bash
 python -m graph_overparam.plots.main_results --project graph_overparam   # accuracy vs depth grid
+# fraction of runs that (near-)interpolate vs depth (train_error <= --interpolation-tol):
+python -m graph_overparam.plots.main_results --sweeps <sweep_id> --metric interpolated --interpolation-tol 0.01
 python -m graph_overparam.plots.interpolation --project graph_overparam --dataset pubmed
 ```
 

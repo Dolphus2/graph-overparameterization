@@ -164,6 +164,22 @@ def run_record(name: str, config: dict, summary: dict) -> dict | None:
     return record
 
 
+def add_interpolation_metric(
+    records: list[dict], tol: float = 0.01, source: str = "train_error", name: str = "interpolated"
+) -> list[dict]:
+    """
+    Add a derived binary `interpolated` field (1.0 if `source` <= `tol`, else 0.0) to each
+    record that has `source`. Aggregated over seeds by the grid plot, this becomes the
+    fraction of runs that (near-)interpolate — a tolerance-based interpolation criterion,
+    since exact-zero train error over thousands of nodes is a knife-edge.
+    """
+    for record in records:
+        value = record.get(source)
+        if isinstance(value, (int, float)):
+            record[name] = float(value <= tol)
+    return records
+
+
 def fetch_records(
     entity: str | None, project: str, sweeps: list[str] | None = None, tags: list[str] | None = None
 ) -> list[dict]:
