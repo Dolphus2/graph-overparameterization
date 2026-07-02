@@ -34,7 +34,9 @@ parameters:
   model.network.num_layers:
     values: [2, 4, 8, 16]
   model.optimizer.weight_decay:
-    values: [5.e-4]
+    values: [0, 5.e-4]
+  model.network.dropout:
+    values: [0, 0.5]
 
 command:
   - ${env}

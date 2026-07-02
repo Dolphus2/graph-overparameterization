@@ -31,7 +31,7 @@ parameters:
   model.network.num_layers:
     values: [2, 4, 8, 16, 32, 64]
   seed:
-    values: [42, 43, 44] # Run multiple runs later
+    values: [42, 43, 44]
 
 command:
   - ${env}
