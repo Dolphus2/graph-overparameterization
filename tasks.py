@@ -269,7 +269,7 @@ def submitsweep(
         mem (int, optional): Memory per core in GB. Defaults to 4.
         walltime (str, optional): Wall time in HH:MM format. Defaults to "3:00".
     """
-    command = f"WANDB_DIR=logs uv run wandb agent {name}"
+    command = f"WANDB_DIR=logs scripts/run_sweep.sh {name}"
     submit(c, command, jobname, gpu, ngpus, ncores, mem, walltime)
 
 
