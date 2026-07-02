@@ -20,8 +20,8 @@ model:
     out_channels: 3
   optimizer:
     lr: 1.e-2
-    weight_decay: 5.e-4
+    weight_decay: 0
 
 trainer:
-  max_epochs: 500
+  max_epochs: 2000
   log_every_n_steps: 1

@@ -21,17 +21,18 @@ parameters:
     # individual strategies, plus batch normalization stacked with each of the others
     values:
       - none
+      - residual
       - batchnorm_residual
+      - batchnorm_unet
       - sbp
       - graphcon
       - contranorm
       - dropedge
       - afrc
-      - batchnorm_unet
   model.network.num_layers:
     values: [2, 4, 8, 16, 32, 64]
   seed:
-    values: [42, 43, 44] # Run multiple runs later
+    values: [42, 43, 44]
 
 command:
   - ${env}
@@ -39,9 +40,7 @@ command:
   - -m
   - graph_overparam
   - experiment=chameleon
-  # Width is held constant across the arch x strategy x depth grid. Set it to the value
-  # selected by the overparam_tuning sweep (best val_acc marginalized over depth); 256 is a
-  # clearly-overparameterized, memory-tractable interim default.
-  - model.network.hidden_channels=256
+  - model.network.hidden_channels=128
+  - model.network.dropout=0.5
   - +run_kind=main_results
   - ${args_no_hyphens}
