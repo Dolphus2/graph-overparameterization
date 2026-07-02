@@ -276,7 +276,7 @@ def submitsweep(
         ngpus (int, optional): Number of GPUs to request. Defaults to 1.
         ncores (int, optional): Number of CPU cores. Defaults to 4.
         mem (int, optional): Memory per core in GB. Defaults to 4.
-        walltime (str, optional): Wall time in HH:MM format. Defaults to "3:00".
+        walltime (str, optional): Wall time in HH:MM format. Defaults to "24:00".
     """
     command = f"WANDB_DIR=logs scripts/run_sweep.sh {name}"
     submit(c, command, jobname, gpu, ngpus, ncores, mem, walltime, vram)
