@@ -255,7 +255,7 @@ def submitsweep(
     ngpus=1,
     ncores=4,
     mem=4,
-    walltime="3:00",
+    walltime="24:00",
 ):
     """Submit a Weights & Biases sweep agent as an HPC job.
 
