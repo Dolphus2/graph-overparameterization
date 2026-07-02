@@ -40,7 +40,7 @@ command:
   - -m
   - graph_overparam
   - experiment=chameleon
-  - model.network.hidden_channels=256
+  - model.network.hidden_channels=128
   - model.network.dropout=0.5
   - +run_kind=main_results
   - ${args_no_hyphens}
