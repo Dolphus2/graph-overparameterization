@@ -2,7 +2,7 @@ import pytest
 import torch
 from torch_geometric.data import Batch, Data
 
-from graph_overparam.datasets import SelectMaskSplit
+from graph_overparam.datasets import SelectMaskSplit, set_split_masks
 from graph_overparam.lightning_modules import GraphPredictionModule, NodeClassificationModule
 from graph_overparam.networks import GraphNetwork
 from graph_overparam.networks.graph import CONV_TYPES
@@ -401,3 +401,12 @@ def test_select_mask_split():
     transformed = SelectMaskSplit(split_idx=3)(data)
     assert transformed.train_mask.dim() == 1
     assert transformed.train_mask.all()
+
+
+def test_set_split_masks():
+    """OGB-style index split -> boolean train/val/test masks (used by ogbn-arxiv)."""
+    data = Data(x=torch.randn(10, 3), edge_index=torch.empty(2, 0, dtype=torch.long))
+    split = {"train": torch.tensor([0, 1, 2]), "valid": torch.tensor([3, 4]), "test": torch.tensor([5, 6, 7, 8])}
+    set_split_masks(data, split)
+    assert data.train_mask.sum() == 3 and data.val_mask.sum() == 2 and data.test_mask.sum() == 4
+    assert not (data.train_mask & data.test_mask).any()

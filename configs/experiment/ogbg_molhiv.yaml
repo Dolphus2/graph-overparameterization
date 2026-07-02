@@ -1,0 +1,26 @@
+# @package _global_
+
+# Graph-level binary molecular property prediction on ogbg-molhiv (OGB).
+# Node features are 9 integer atom features (fed through the linear encoder as floats).
+
+defaults:
+  - override /trainer: gpu
+  - override /data: ogbg_molhiv
+  - override /model: graph_model
+  - override /callbacks: graph
+  - override /logger: default
+
+project_name: 'graph_overparam'
+task_name: 'ogbg_molhiv'
+
+model:
+  task: multilabel # binary target via BCE-with-logits (out_channels = 1)
+  network:
+    in_channels: 9
+    out_channels: 1
+    readout: mean
+  optimizer:
+    lr: 1.e-3
+
+trainer:
+  max_epochs: 100

@@ -4,7 +4,7 @@ network:
   _target_: graph_overparam.networks.GraphNetwork
   in_channels: ???
   out_channels: ???
-  hidden_channels: 256
+  hidden_channels: 64
   num_layers: 4
   conv_type: gcn
   dropout: 0.0
@@ -14,5 +14,5 @@ network:
 
 defaults:
   - /optimizer: adamw
-  - /lr_scheduler: constant
+  - /lr_scheduler: cosine_warmup
   - /strategy@network.strategy: none

@@ -15,5 +15,5 @@ network:
 
 defaults:
   - /optimizer: adamw
-  - /lr_scheduler: constant
+  - /lr_scheduler: cosine_warmup
   - /strategy@network.strategy: none

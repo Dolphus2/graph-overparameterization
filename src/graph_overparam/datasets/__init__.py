@@ -3,5 +3,11 @@ from .dummy import DummyDataset as DummyDataset
 from .graph import pubmed as pubmed
 from .graph import chameleon as chameleon
 from .graph import lrgb as lrgb
+from .graph import roman_empire as roman_empire
+from .graph import amazon_ratings as amazon_ratings
+from .graph import chameleon_filtered as chameleon_filtered
+from .graph import ogbn_arxiv as ogbn_arxiv
+from .graph import ogbg_molhiv as ogbg_molhiv
+from .graph import set_split_masks as set_split_masks
 from .graph import SelectMaskSplit as SelectMaskSplit
 from .graph import data_root as data_root

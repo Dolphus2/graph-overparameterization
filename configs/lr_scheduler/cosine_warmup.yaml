@@ -1,0 +1,10 @@
+scheduler:
+  _target_: graph_overparam.lr_schedulers.cosine_warmup
+  _partial_: True
+  warmup_ratio: 0.05
+  num_cycles: 0.5
+  min_lr_ratio: 0.0
+  # num_training_steps is injected at runtime from trainer.estimated_stepping_batches
+monitor: 'val_loss'
+interval: 'step'
+frequency: 1

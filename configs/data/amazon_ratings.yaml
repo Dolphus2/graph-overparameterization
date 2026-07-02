@@ -1,0 +1,5 @@
+_target_: graph_overparam.data_modules.NodeDM
+
+dataset:
+  _target_: graph_overparam.datasets.amazon_ratings
+  split_idx: 0

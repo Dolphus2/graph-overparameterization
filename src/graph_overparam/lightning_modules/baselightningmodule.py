@@ -1,3 +1,5 @@
+import inspect
+
 import pytorch_lightning as pl
 from pytorch_lightning.loggers import WandbLogger
 from torch import nn
@@ -95,7 +97,15 @@ class BaseLightningModule(pl.LightningModule):
         assert self.partial_lr_scheduler is not None, "Learning rate scheduler must be provided during training."
 
         optim = self.partial_optimizer(self.parameters())
-        scheduler = self.partial_lr_scheduler.pop("scheduler")(optim)
+        scheduler_partial = self.partial_lr_scheduler.pop("scheduler")
+
+        # Schedulers that anneal over the whole run (e.g. cosine_warmup) need the total number
+        # of optimizer steps; inject it from the trainer when the scheduler asks for it.
+        kwargs = {}
+        if "num_training_steps" in inspect.signature(scheduler_partial).parameters:
+            kwargs["num_training_steps"] = int(self.trainer.estimated_stepping_batches)
+
+        scheduler = scheduler_partial(optim, **kwargs)
         return {
             "optimizer": optim,
             "lr_scheduler": {"scheduler": scheduler, **self.partial_lr_scheduler},

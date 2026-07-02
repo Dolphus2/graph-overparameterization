@@ -31,7 +31,7 @@ parameters:
   model.network.num_layers:
     values: [2, 4, 8, 16, 32, 64]
   seed:
-    values: [42] # Run multiple runs later
+    values: [42, 43, 44] # Run multiple runs later
 
 command:
   - ${env}
@@ -39,5 +39,9 @@ command:
   - -m
   - graph_overparam
   - experiment=chameleon
+  # Width is held constant across the arch x strategy x depth grid. Set it to the value
+  # selected by the overparam_tuning sweep (best val_acc marginalized over depth); 256 is a
+  # clearly-overparameterized, memory-tractable interim default.
+  - model.network.hidden_channels=256
   - +run_kind=main_results
   - ${args_no_hyphens}
