@@ -12,6 +12,7 @@ import os
 
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.lines import Line2D
 
 from graph_overparam.plots.utils import ARCH_LABELS, add_interpolation_metric, fetch_records, load_from_disk
 
@@ -46,6 +47,11 @@ def main():
         type=float,
         default=0.01,
         help="train_error tolerance for the derived 'interpolated' metric (default 0.01 = >=99%% of train fit)",
+    )
+    parser.add_argument(
+        "--mark-best",
+        action="store_true",
+        help="star the (strategy, depth) with the highest mean metric in each subplot",
     )
     parser.add_argument("--datasets", nargs="*", default=None, help="datasets (task names) to include, in order")
     parser.add_argument("--sweeps", nargs="*", default=None, help="restrict to these wandb sweep ids")
@@ -84,12 +90,35 @@ def main():
     for i, arch in enumerate(archs):
         for j, dataset in enumerate(datasets):
             ax = axes[i, j]
+            best_x, best_y, best_val = None, None, -np.inf
             for strategy in strategies:
                 depths, means, stds = aggregate(records, dataset, arch, strategy, args.metric)
                 if len(depths) == 0 or np.all(np.isnan(means)):
                     continue
                 ax.plot(depths, means, marker="o", markersize=3, label=strategy)
-                ax.fill_between(depths, means - stds, means + stds, alpha=0.2)
+                # Clip the band to [0, 1] since the plotted metrics (accuracy, interpolation
+                # fraction, train error) are all bounded proportions.
+                lower = np.clip(means - stds, 0, 1)
+                upper = np.clip(means + stds, 0, 1)
+                ax.fill_between(depths, lower, upper, alpha=0.2)
+                if args.mark_best and not np.all(np.isnan(means)):
+                    idx = int(np.nanargmax(means))
+                    if means[idx] > best_val:
+                        best_val = means[idx]
+                        best_x, best_y = depths[idx], means[idx]
+
+            if args.mark_best and best_x is not None:
+                ax.plot(
+                    best_x,
+                    best_y,
+                    marker="*",
+                    markersize=12,
+                    markerfacecolor="gold",
+                    markeredgecolor="black",
+                    markeredgewidth=0.5,
+                    linestyle="",
+                    zorder=10,
+                )
 
             ax.set_xscale("log", base=2)
             if i == 0:
@@ -101,6 +130,20 @@ def main():
             ax.grid(alpha=0.3)
 
     handles, labels = axes[0, 0].get_legend_handles_labels()
+    if args.mark_best:
+        handles.append(
+            Line2D(
+                [0],
+                [0],
+                marker="*",
+                markersize=12,
+                markerfacecolor="gold",
+                markeredgecolor="black",
+                markeredgewidth=0.5,
+                linestyle="",
+            )
+        )
+        labels.append("best (per subplot)")
     fig.tight_layout()
     # Place the legend just below the figure and let it wrap over several rows so long
     # (composite) strategy labels are not clipped. `bbox_inches="tight"` at save time then
