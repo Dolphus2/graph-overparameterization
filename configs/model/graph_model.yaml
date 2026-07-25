@@ -8,10 +8,10 @@ network:
   hidden_channels: 64
   num_layers: 4
   conv_type: gcn
-  dropout: 0.5
+  dropout: 0.0
   heads: 1
   readout: null
-  he_init: false
+  he_init: true
 
 defaults:
   - /optimizer: adamw
