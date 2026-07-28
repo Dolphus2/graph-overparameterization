@@ -82,10 +82,6 @@ is killed mid-training). Re-submitting the same command resumes the sweep:
 WALL_LIMIT_SEC=86400 SAFETY_MARGIN_SEC=1800 scripts/run_sweep.sh <sweep_id>
 ```
 
-To chain jobs so the next starts automatically when one ends (SLURM), submit with
-`--dependency=afterany:<prev_jobid>`, each job calling `run_sweep.sh` with the same sweep id (see
-the header of the script).
-
 Generate the figures from logged runs:
 
 ```bash
@@ -161,13 +157,4 @@ Run tasks with:
 invoke <task-name>
 ```
 
-Available tasks are defined in `tasks.py`. For example:
-
-```bash
-invoke format
-```
-
-## Fill out `.env`
-
-Add relevant API keys and paths (local data path, Weights & Biases, Hugging Face, etc.).
-Typical keys: `DATA_PATH`, `WANDB_ENTITY`, `WANDB_API_KEY`, `HF_TOKEN`.
+Available tasks are defined in `tasks.py`.
