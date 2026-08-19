@@ -1,0 +1,6 @@
+# Batch normalization stacked with the dropedge strategy.
+_target_: graph_overparam.oversmoothing.CompositeStrategy
+strategies:
+  - _target_: graph_overparam.oversmoothing.BatchNormStrategy
+  - _target_: graph_overparam.oversmoothing.DropEdgeStrategy
+    drop_prob: 0.5

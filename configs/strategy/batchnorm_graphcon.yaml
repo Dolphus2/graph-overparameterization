@@ -1,0 +1,8 @@
+# Batch normalization stacked with the graphcon strategy.
+_target_: graph_overparam.oversmoothing.CompositeStrategy
+strategies:
+  - _target_: graph_overparam.oversmoothing.BatchNormStrategy
+  - _target_: graph_overparam.oversmoothing.GraphCONStrategy
+    dt: 1.0
+    alpha: 1.0
+    gamma: 1.0
