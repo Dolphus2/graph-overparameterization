@@ -134,6 +134,7 @@ def submit(
     ncores=4,
     mem=4,
     walltime="3:00",
+    vram=None,
 ):
     # make sure "logs/hpc" exists
 
@@ -148,12 +149,15 @@ def submit(
         mem: Memory per core in GB
         walltime: Wall time in HH:MM format
         jobname: Custom job name (defaults to experiment name)
-
+        vram: Specify GPU VRAM in GB (e.g. "32"). If not set, no VRAM constraint is added.
     Example:
         >>> invoke submit --command="train +experiment=dummy +trainer.max_steps=100" --gpu=gpua100 --walltime=24:00
     """
     import tempfile
     import os
+
+    # Build the optional VRAM selection line
+    vram_line = f'#BSUB -R "select[gpu{vram}gb]"\n    ' if vram else ""
 
     # Create a temporary bash script with the specified parameters
     script_content = f"""#!/bin/sh
@@ -167,7 +171,8 @@ def submit(
     # number of GPUs to use
     #BSUB -gpu "num={ngpus}:mode=exclusive_process"
 
-    # number of cores to use
+    {vram_line}# specify GPU model
+
     #BSUB -n {ncores}
 
     # gb memory per core
@@ -193,7 +198,10 @@ def submit(
         # Submit the job
         c.run(f"bsub < {temp_script}")
         print(f"\n✓ Job '{jobname}' submitted with command:\n  {command}")
-        print(f"  GPU: {gpu}, Cores: {ncores}, Memory: {mem}G, Walltime: {walltime}")
+        print(
+            f"  GPU: {gpu}, Cores: {ncores}, Memory: {mem}G, Walltime: {walltime}"
+            + (f", VRAM: {vram}G" if vram else "")
+        )
     finally:
         # Clean up temporary file
         os.unlink(temp_script)
