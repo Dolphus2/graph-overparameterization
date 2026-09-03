@@ -264,6 +264,7 @@ def submitsweep(
     ncores=4,
     mem=4,
     walltime="24:00",
+    vram=None,
 ):
     """Submit a Weights & Biases sweep agent as an HPC job.
 
@@ -278,7 +279,7 @@ def submitsweep(
         walltime (str, optional): Wall time in HH:MM format. Defaults to "3:00".
     """
     command = f"WANDB_DIR=logs scripts/run_sweep.sh {name}"
-    submit(c, command, jobname, gpu, ngpus, ncores, mem, walltime)
+    submit(c, command, jobname, gpu, ngpus, ncores, mem, walltime, vram)
 
 
 @task
