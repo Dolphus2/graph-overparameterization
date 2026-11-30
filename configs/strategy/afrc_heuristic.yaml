@@ -1,0 +1,5 @@
+# AFRC rewiring with num_add / num_remove from the curvature-threshold heuristic,
+# applied in a single pass as in Fesser & Weber (2023).
+_target_: graph_overparam.oversmoothing.AFRCRewiringStrategy
+num_iterations: 1
+use_curvature_thresholds: true

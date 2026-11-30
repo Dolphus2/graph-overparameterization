@@ -11,6 +11,8 @@ network:
   heads: 1
   readout: null
   he_init: true
+  init: null
+  bn_gamma_init: 1.0
 
 defaults:
   - /optimizer: adamw

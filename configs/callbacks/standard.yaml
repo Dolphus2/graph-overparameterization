@@ -5,3 +5,4 @@ defaults:
   - loggrad
   - batchespersecond
   - params
+  - eval_train_metrics

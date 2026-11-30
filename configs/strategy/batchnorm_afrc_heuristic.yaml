@@ -1,0 +1,7 @@
+# Batch normalization stacked with the afrc_heuristic strategy.
+_target_: graph_overparam.oversmoothing.CompositeStrategy
+strategies:
+  - _target_: graph_overparam.oversmoothing.BatchNormStrategy
+  - _target_: graph_overparam.oversmoothing.AFRCRewiringStrategy
+    num_iterations: 1
+    use_curvature_thresholds: true

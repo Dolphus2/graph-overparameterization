@@ -1,0 +1,9 @@
+# Batch normalization and a residual (identity) path, stacked with the afrc strategy.
+_target_: graph_overparam.oversmoothing.CompositeStrategy
+strategies:
+  - _target_: graph_overparam.oversmoothing.BatchNormStrategy
+  - _target_: graph_overparam.oversmoothing.AFRCRewiringStrategy
+    num_iterations: 20
+    num_add: 1
+    num_remove: 1
+  - _target_: graph_overparam.oversmoothing.ResidualStrategy

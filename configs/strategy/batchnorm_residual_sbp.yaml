@@ -1,0 +1,9 @@
+# Batch normalization and a residual (identity) path, stacked with the sbp strategy.
+# The residual comes last, so the identity path skips the signed propagation step.
+_target_: graph_overparam.oversmoothing.CompositeStrategy
+strategies:
+  - _target_: graph_overparam.oversmoothing.BatchNormStrategy
+  - _target_: graph_overparam.oversmoothing.SBPStrategy
+    lam: 0.5
+    threshold: 0.0
+  - _target_: graph_overparam.oversmoothing.ResidualStrategy
