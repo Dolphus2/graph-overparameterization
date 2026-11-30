@@ -420,3 +420,36 @@ def test_set_split_masks():
     set_split_masks(data, split)
     assert data.train_mask.sum() == 3 and data.val_mask.sum() == 2 and data.test_mask.sum() == 4
     assert not (data.train_mask & data.test_mask).any()
+
+
+@pytest.mark.parametrize("conv_type", list(CONV_TYPES))
+def test_gradfix_init_balances_layer_gradients(conv_type):
+    from graph_overparam.lightning_modules.gradfix import gradfix_init
+
+    torch.manual_seed(0)
+    network = GraphNetwork(
+        in_channels=IN_CHANNELS, out_channels=NUM_CLASSES, hidden_channels=32, num_layers=32, conv_type=conv_type
+    )
+    module = NodeClassificationModule(network=network)
+    out = gradfix_init(module, make_node_graph(200))
+    assert abs(out["gradfix/g0"]) <= 0.5
+    assert 0 <= out["gradfix/iterations"] <= 20
+    assert out["gradfix/effective_rank"] >= 1.0
+    assert all(p.grad is None for p in module.parameters())
+
+
+def test_bn_gamma_init():
+    network = GraphNetwork(
+        in_channels=IN_CHANNELS, out_channels=NUM_CLASSES, num_layers=3, strategy=BatchNormStrategy(), bn_gamma_init=0.1
+    )
+    gammas = [m.weight for m in network.modules() if isinstance(m, torch.nn.BatchNorm1d)]
+    assert len(gammas) == 3 and all(torch.allclose(g, torch.full_like(g, 0.1)) for g in gammas)
+
+
+def test_multilabel_ap_skips_labels_without_both_classes():
+    from graph_overparam.callbacks.eval_train_metrics import multilabel_ap
+
+    target = torch.tensor([[1, 0, 1], [0, 0, 1], [1, 0, 1], [0, 0, 1]])
+    perfect = torch.tensor([[2.0, 0, 0], [-2.0, 0, 0], [1.0, 0, 0], [-1.0, 0, 0]])
+    assert multilabel_ap(perfect, target) == 1.0  # labels 2 and 3 are constant and skipped
+    assert multilabel_ap(-perfect, target) < 0.5

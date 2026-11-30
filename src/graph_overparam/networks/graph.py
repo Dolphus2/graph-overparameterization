@@ -36,6 +36,10 @@ class GraphNetwork(nn.Module):
             (global mean pooling over nodes before the decoder).
         he_init: If True, (re)initialize all linear weights with He/Kaiming normal init
             (suited to the ReLU activations) instead of the convs' default initialization.
+        init: `None`, or "gradfix" for the data-dependent rescaling of the conv weights before
+            the first optimizer step. It needs the loss, so the lightning module runs it (see
+            `gradfix_init`).
+        bn_gamma_init: Initial value of the scale (gamma) of every BatchNorm layer.
     """
 
     def __init__(
@@ -50,10 +54,14 @@ class GraphNetwork(nn.Module):
         heads: int = 1,
         readout: Optional[str] = None,
         he_init: bool = False,
+        init: Optional[str] = None,
+        bn_gamma_init: float = 1.0,
     ):
         super().__init__()
         assert conv_type in CONV_TYPES, f"conv_type must be one of {list(CONV_TYPES)}, got '{conv_type}'."
         assert readout in (None, "mean"), f"readout must be None or 'mean', got '{readout}'."
+        assert init in (None, "gradfix"), f"init must be None or 'gradfix', got '{init}'."
+        self.init = init
 
         self.readout = readout
         self.encoder = nn.Linear(in_channels, hidden_channels)
@@ -80,6 +88,10 @@ class GraphNetwork(nn.Module):
 
         if he_init:
             self._apply_he_init()
+
+        for module in self.modules():
+            if isinstance(module, nn.BatchNorm1d):
+                nn.init.constant_(module.weight, bn_gamma_init)
 
     def _apply_he_init(self) -> None:
         """He/Kaiming-normal init for every linear weight (encoder, decoder and conv internals)."""
