@@ -1,0 +1,34 @@
+# Experiment 2: (a) gradfix initialization (gradient-norm balancing before step 0).
+# 108 runs.
+
+name: gradfix_init_peptides_func
+entity: gabrielruge-technical-university-of-denmark
+project: graph_overparam
+method: grid
+
+metric:
+  goal: maximize
+  name: val_ap
+
+parameters:
+  model.network.conv_type:
+    values: ["gnn", "gcn", "gat"]
+  strategy@model.network.strategy:
+    values: ["none", "dropedge"]
+  model.network.num_layers:
+    values: [2, 4, 8, 16, 32, 64]
+  seed:
+    values: [42, 43, 44]
+
+command:
+  - ${env}
+  - python
+  - -m
+  - graph_overparam
+  - experiment=peptides_func
+  - model.network.hidden_channels=128
+  - model.network.dropout=0.0
+  - model.network.he_init=true
+  - model.network.init=gradfix
+  - +run_kind=gradfix_init
+  - ${args_no_hyphens}
