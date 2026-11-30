@@ -8,3 +8,4 @@ from .log_graph import LogGraphCallback as LogGraphCallback
 from .stop_training import StopTrainingCallback as StopTrainingCallback
 from .metrics_callback import MetricsCallback as MetricsCallback
 from .oversmoothing_callback import OversmoothingCallback as OversmoothingCallback
+from .eval_train_metrics import EvalTrainMetricsCallback as EvalTrainMetricsCallback

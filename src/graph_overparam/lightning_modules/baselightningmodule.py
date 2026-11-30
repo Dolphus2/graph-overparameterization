@@ -8,6 +8,7 @@ import torch
 from graph_overparam.data_modules import BaseDM
 from graph_overparam import OptimizerType, LRSchedulerType, Batch, ModelOutput, ImageType
 from graph_overparam.utils import temporary_seed
+from graph_overparam.lightning_modules.gradfix import gradfix_init
 from torch.utils.data import Dataset
 from typing import Optional
 
@@ -73,6 +74,11 @@ class BaseLightningModule(pl.LightningModule):
 
         # Apply initialization to networks
         model.apply(initialize)
+
+    def on_train_start(self) -> None:
+        if getattr(getattr(self, "network", None), "init", None) == "gradfix":
+            batch = next(iter(self.trainer.train_dataloader)).to(self.device)
+            self.logger.log_metrics(gradfix_init(self, batch), step=0)
 
     def common_step(self, batch: Batch, batch_idx: int) -> ModelOutput:
         """
