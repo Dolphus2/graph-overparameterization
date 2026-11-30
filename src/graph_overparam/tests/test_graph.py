@@ -20,7 +20,7 @@ from graph_overparam.oversmoothing import (
     SheafDiffusionStrategy,
     UNetSkipStrategy,
 )
-from graph_overparam.oversmoothing.afrc import afr3_rewire, augmented_forman_curvature
+from graph_overparam.oversmoothing.afrc import afr3_rewire, augmented_forman_curvature, curvature_threshold_counts
 from graph_overparam.oversmoothing.metrics import (
     dirichlet_energy,
     effective_rank,
@@ -286,6 +286,16 @@ def test_afrc_curvature_on_triangle():
     # rewiring a triangle should return a valid symmetric edge_index
     rewired = afr3_rewire(edge_index, 3, num_iterations=2, num_add=1, num_remove=1)
     assert rewired.dim() == 2 and rewired.size(0) == 2
+
+
+def test_curvature_threshold_counts_flags_bridge():
+    # Two 5-cliques joined by a single bridge (0-5): the bridge is the only very negatively curved edge.
+    cliques = [(a, b) for base in (0, 5) for a in range(base, base + 5) for b in range(a + 1, base + 5)]
+    src, dst = zip(*(cliques + [(0, 5)]))
+    edge_index = torch.tensor([src + dst, dst + src])
+    num_add, num_remove = curvature_threshold_counts(edge_index, 10)
+    assert num_add == 1
+    assert num_remove == 0
 
 
 def test_afrc_rewiring_caches():
