@@ -101,6 +101,10 @@ def my_app(cfg: DictConfig) -> None:
     if cfg.phase == "train":
         logger.info("Beginning training..")
         trainer.fit(model, datamodule, ckpt_path=ckpt_path)
+        # ModelCheckpoint's save_last only writes when a top-k checkpoint is saved (PL >= 2.6),
+        # so last.ckpt is the val-best weights. Save the final-epoch weights explicitly.
+        if not trainer.fast_dev_run:  # Lightning disables checkpointing under fast_dev_run too
+            trainer.save_checkpoint(os.path.join(trainer.checkpoint_callback.dirpath, "final.ckpt"))
 
         if cfg.get("test_after_fit", False) and datamodule.test_dataloader() is not None:
             # Two experiment setups: report test metrics for the final-epoch weights and,
