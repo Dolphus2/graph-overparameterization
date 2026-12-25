@@ -2,6 +2,10 @@
 Measure rank collapse at initialization: rebuild the untrained model of every run in the input
 CSV and compute the oversmoothing metrics on its final node embedding. No training, no W&B.
 
+Every model uses He init, whatever the `he_init` of the input row. The output has `he_init=true`
+and keeps the input value as `labels_he_init`: where that is false, `train_acc`, `interpolates` and
+the `logged_*` columns come from a run with another initialization than the one measured here.
+
 One row is appended per run as soon as it is done, so an interrupted job can simply be
 resubmitted: runs already in `--out` are skipped.
 
@@ -31,7 +35,7 @@ from graph_overparam.utils import temporary_seed
 logger = logging.getLogger(__name__)
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_RUNS = ROOT / ".agent" / "init_runs.csv"
+DEFAULT_RUNS = ROOT / "scripts" / "init_runs.csv"
 DATASETS = ("amazon_ratings", "ogbn_arxiv", "peptides_func")
 METRICS = ("effective_rank", "dirichlet_energy", "mad", "zero_fraction", "feature_norm")
 MODES = ("eval", "train")
@@ -45,8 +49,7 @@ def read_csv(path: Path) -> tuple[list[str], list[dict]]:
 
 
 def compose_config(row: dict) -> DictConfig:
-    """The Hydra config of a run. `he_init` comes from the row, since its default changed over time."""
-    assert row["he_init"] in ("true", "false"), f"Unexpected he_init: {row['he_init']!r}"
+    """The Hydra config of a run, always with He init."""
     with initialize_config_dir(config_dir=str(ROOT / "configs"), version_base=None):
         return compose(
             config_name="config",
@@ -55,7 +58,7 @@ def compose_config(row: dict) -> DictConfig:
                 f"strategy@model.network.strategy={row['strategy']}",
                 f"model.network.conv_type={row['conv_type']}",
                 f"model.network.num_layers={row['num_layers']}",
-                f"model.network.he_init={row['he_init']}",
+                "model.network.he_init=true",
                 "model.network.hidden_channels=128",
                 "model.network.dropout=0.0",
                 f"seed={row['seed']}",
@@ -178,7 +181,13 @@ def main() -> None:
 
     input_columns, rows = read_csv(args.runs)
     rows = [row for row in rows if row["dataset"] == args.dataset]
-    columns = input_columns + RESULT_COLUMNS
+    columns = [*input_columns, "labels_he_init", *RESULT_COLUMNS]
+
+    num_stale = sum(row["he_init"] != "true" for row in rows)
+    if num_stale:
+        logger.warning(
+            "%d of %d input runs were not trained with He init: their labels are stale", num_stale, len(rows)
+        )
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     done = finished_runs(args.out, columns)
@@ -195,7 +204,7 @@ def main() -> None:
             for i, row in enumerate(todo, start=1):
                 start = time.perf_counter()
                 results = measure(build_model(compose_config(row), device), batches, device, rewiring)
-                writer.writerow({**row, **results})
+                writer.writerow({**row, "he_init": "true", "labels_he_init": row["he_init"], **results})
                 f.flush()
                 os.fsync(f.fileno())
                 logger.info(

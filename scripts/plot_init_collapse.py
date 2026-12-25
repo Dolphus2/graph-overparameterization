@@ -4,6 +4,10 @@ Figure and table of rank collapse at initialization, from the CSVs written by `i
 A run is collapsed if its effective rank is <= 3. Runs without a finite rank are left out of all
 rates and averages, and counted separately. Results are per dataset, never pooled across datasets.
 
+If some runs of a dataset were not trained with He init (`labels_he_init` is false), its
+interpolation labels do not belong to the measured models, and its results for interpolating runs
+are left out.
+
 Usage:
     python scripts/plot_init_collapse.py --mode eval \
         --inputs init_collapse_amazon_ratings.csv init_collapse_ogbn_arxiv.csv init_collapse_peptides_func.csv
@@ -39,6 +43,10 @@ def group(strategy: str) -> str:
     return "BN" if strategy.startswith("batchnorm") else "No BN"
 
 
+def stale_datasets(runs: list[dict]) -> set[str]:
+    return {run["dataset"] for run in runs if run["stale"]}
+
+
 def load(paths: list[Path], mode: str) -> list[dict]:
     runs = []
     for path in paths:
@@ -52,6 +60,7 @@ def load(paths: list[Path], mode: str) -> list[dict]:
                         "depth": int(row["num_layers"]),
                         "group": group(row["strategy"]),
                         "interpolates": row["interpolates"] == "1",
+                        "stale": row["labels_he_init"] != "true",
                         "rank": rank,
                         "finite": row[f"status_{mode}"] == "ok" and math.isfinite(rank),
                     }
@@ -59,6 +68,12 @@ def load(paths: list[Path], mode: str) -> list[dict]:
     assert len({run["run_id"] for run in runs}) == len(runs), "The inputs contain duplicate runs."
     unknown = {run["dataset"] for run in runs} - set(DATASETS)
     assert not unknown, f"Unknown datasets: {unknown}"
+    for dataset in stale_datasets(runs):
+        num_stale = sum(run["stale"] for run in runs if run["dataset"] == dataset)
+        print(f"WARNING: {dataset}: {num_stale} runs were not trained with He init. No results for interpolating runs.")
+        for run in runs:
+            if run["dataset"] == dataset:
+                run["interpolates"] = False
     return runs
 
 
@@ -103,7 +118,15 @@ def plot(runs: list[dict], datasets: list[str], mode: str, path: Path) -> None:
         # Number of interpolating runs behind each point, in a strip above the data.
         for depth in depths:
             count = sum(run["interpolates"] and run["depth"] == depth for run in finite)
-            top.text(depth, 1.07, str(count), ha="center", va="bottom", fontsize=7, color="#CC79A7")
+            top.text(
+                depth,
+                1.07,
+                "n/a" if dataset in stale_datasets(runs) else str(count),
+                ha="center",
+                va="bottom",
+                fontsize=7,
+                color="#CC79A7",
+            )
         top.set_title(DATASETS[dataset])
         top.set_ylim(-0.04, 1.18)
         top.set_yticks([0, 0.25, 0.5, 0.75, 1])

@@ -1,7 +1,7 @@
 """
-Check that `init_collapse.py` rebuilds the weights of the logged runs, before the full run.
-Exits with status 1 if the `rank` check fails (FAIL), so that a job can chain it:
-`check ... && init_collapse ...`. Other deviations are only reported (WARN).
+Compare the models rebuilt by `init_collapse.py` with the logged runs. A supplementary report: the
+collapse metrics do not depend on it. Exits with status 1 if a `rank` check fails (FAIL), since that
+suggests that the weights differ from the logged run. Other deviations are only reported (WARN).
 
 * rank:  without BN, the eval-mode rank must match the one logged after epoch 1 (the warm-up
          learning rate is 0 at the first step, so the weights are still the initial ones).
@@ -11,6 +11,8 @@ Exits with status 1 if the `rank` check fails (FAIL), so that a job can chain it
 * bn:    in eval mode, untrained BN is close to the identity, so the rank must be close to that
          of the same model without BN.
 * train: without BN and DropEdge, train and eval mode must agree.
+
+Runs that were not trained with He init are skipped, since the models are always built with it.
 
 Usage:
     python scripts/check_init_collapse.py --dataset amazon_ratings
@@ -93,6 +95,12 @@ def main() -> None:
         and row["strategy"] in args.strategies
     ]
     assert rows, "No matching runs."
+    num_matching = len(rows)
+    rows = [row for row in rows if row["he_init"] == "true"]
+    if len(rows) < num_matching:
+        print(f"Skipping {num_matching - len(rows)} of {num_matching} runs that were not trained with He init")
+    if not rows:
+        return
     rows.sort(key=lambda r: (r["conv_type"], int(r["num_layers"]), args.strategies.index(r["strategy"])))
 
     batches = load_batches(compose_config(rows[0]), device) if is_node_task else []
@@ -106,7 +114,7 @@ def main() -> None:
         strategy = row["strategy"]
         has_bn = strategy.startswith("batchnorm")
         checks: dict[str, bool] = {}
-        text = f"{row['conv_type']} L={row['num_layers']:>2} {strategy:<18} he_init={row['he_init']:<5}"
+        text = f"{row['conv_type']} L={row['num_layers']:>2} {strategy:<18}"
 
         if is_node_task:
             results = measure(build_model(cfg, device), batches, device, rewiring)
