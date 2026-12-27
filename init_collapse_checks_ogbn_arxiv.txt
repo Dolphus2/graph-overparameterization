@@ -1,0 +1,20 @@
+/work3/s214615/DTU/graph-overparameterization/.venv/lib/python3.12/site-packages/ogb/nodeproppred/dataset_pyg.py:91: UserWarning: The given NumPy array is not writable, and PyTorch does not support non-writable tensors. This means writing to this tensor will result in undefined behavior. You may want to copy the array to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /pytorch/torch/csrc/utils/tensor_numpy.cpp:203.)
+  train_idx = torch.from_numpy(pd.read_csv(osp.join(path, 'train.csv.gz'), compression='gzip', header = None).values.T[0]).to(torch.long)
+ogbn_arxiv on cuda, seed 42
+gat L= 8 none               | rank eval 8.26 train 8.26 logged 8.26 | grad first 0.03821 logged 0.03821 | grad last 0.1936 logged 0.1936 | rank:ok train:ok grad_first:ok grad_last:ok
+gat L= 8 residual           | rank eval 11.20 train 11.20 logged 11.20 | grad first 14.6 logged 14.6 | grad last 30.05 logged 30.05 | rank:ok train:ok grad_first:ok grad_last:ok
+gat L= 8 batchnorm          | rank eval 8.25 train 100.54 logged 7.38 | grad first 8.692 logged 8.893 | grad last 1.814 logged 1.816 | bn:ok grad_first:ok grad_last:ok
+gat L= 8 batchnorm_residual | rank eval 11.20 train 102.68 logged 22.35 | grad first 11.59 logged 11.49 | grad last 1.999 logged 2 | bn:ok grad_first:ok grad_last:ok
+gat L=32 none               | rank eval 2.22 train 2.22 logged 2.22 | grad first 1.549e-06 logged 1.549e-06 | grad last 0.172 logged 0.1721 | rank:ok train:ok grad_first:ok grad_last:ok
+gat L=32 residual           | rank eval 1.48 train 1.48 logged 1.48 | grad first 8.183e+04 logged 1.07e+05 | grad last 2.588e+05 logged 2.58e+05 | rank:ok train:WARN grad_first:WARN grad_last:ok
+gat L=32 batchnorm          | rank eval 2.21 train 103.66 logged 1.05 | grad first 515.7 logged 452.3 | grad last 2.257 logged 1.889 | bn:ok grad_first:WARN grad_last:WARN
+gat L=32 batchnorm_residual | rank eval 1.48 train 93.85 logged 1.87 | grad first 145.2 logged 231.4 | grad last 3.746 logged 3.564 | bn:ok grad_first:WARN grad_last:ok
+gcn L= 8 none               | rank eval 7.52 train 7.52 logged 7.52 | grad first 0.02948 logged 0.02947 | grad last 0.2345 logged 0.2345 | rank:ok train:ok grad_first:ok grad_last:ok
+gcn L= 8 residual           | rank eval 12.54 train 12.54 logged 12.54 | grad first 15.48 logged 15.48 | grad last 26.14 logged 26.14 | rank:ok train:ok grad_first:ok grad_last:ok
+gcn L= 8 batchnorm          | rank eval 7.52 train 104.79 logged 8.92 | grad first 3.061 logged 3.06 | grad last 1.452 logged 1.452 | bn:ok grad_first:ok grad_last:ok
+gcn L= 8 batchnorm_residual | rank eval 12.54 train 89.34 logged 22.01 | grad first 10.11 logged 10.11 | grad last 2.219 logged 2.219 | bn:ok grad_first:ok grad_last:ok
+gcn L=32 none               | rank eval 1.44 train 1.44 logged 1.44 | grad first 4.062e-06 logged 4.061e-06 | grad last 0.2095 logged 0.2095 | rank:ok train:ok grad_first:ok grad_last:ok
+gcn L=32 residual           | rank eval 1.09 train 1.09 logged 1.09 | grad first 9.709e+04 logged 9.71e+04 | grad last 3.419e+05 logged 3.419e+05 | rank:ok train:ok grad_first:ok grad_last:ok
+gcn L=32 batchnorm          | rank eval 1.44 train 105.43 logged 3.29 | grad first 90.35 logged 96.22 | grad last 1.434 logged 1.432 | bn:ok grad_first:ok grad_last:ok
+gcn L=32 batchnorm_residual | rank eval 1.09 train 61.75 logged 1.40 | grad first 23.91 logged 23.9 | grad last 2.896 logged 2.895 | bn:ok grad_first:ok grad_last:ok
+13/16 configurations pass all checks, 0 blocking failures

@@ -1,0 +1,18 @@
+amazon_ratings on cuda, seed 42
+gat L= 8 none               | rank eval 21.89 train 21.89 logged 21.89 | grad first 0.01461 logged 0.01461 | grad last 0.2503 logged 0.2503 | rank:ok train:ok grad_first:ok grad_last:ok
+gat L= 8 residual           | rank eval 30.88 train 30.88 logged 30.88 | grad first 4.189 logged 4.189 | grad last 4.563 logged 4.563 | rank:ok train:ok grad_first:ok grad_last:ok
+gat L= 8 batchnorm          | rank eval 21.88 train 108.43 logged 3.28 | grad first 2.562 logged 2.563 | grad last 1.121 logged 1.121 | bn:ok grad_first:ok grad_last:ok
+gat L= 8 batchnorm_residual | rank eval 30.88 train 98.67 logged 75.51 | grad first 5.086 logged 5.085 | grad last 2.041 logged 2.04 | bn:ok grad_first:ok grad_last:ok
+gat L=32 none               | rank eval 9.49 train 9.48 logged 9.48 | grad first 7.873e-07 logged 7.845e-07 | grad last 0.2549 logged 0.2548 | rank:ok train:ok grad_first:ok grad_last:ok
+gat L=32 residual           | rank eval 1.92 train 1.92 logged 1.92 | grad first 2.496e+04 logged 2.538e+04 | grad last 6.763e+04 logged 6.768e+04 | rank:ok train:WARN grad_first:ok grad_last:ok
+gat L=32 batchnorm          | rank eval 9.48 train 110.11 logged 1.07 | grad first 165.4 logged 142.2 | grad last 0.9666 logged 0.9518 | bn:ok grad_first:WARN grad_last:ok
+gat L=32 batchnorm_residual | rank eval 1.92 train 80.61 logged 54.95 | grad first 11.12 logged 11.18 | grad last 2.624 logged 2.619 | bn:ok grad_first:ok grad_last:ok
+gcn L= 8 none               | rank eval 27.78 train 27.78 logged 27.78 | grad first 0.01048 logged 0.01047 | grad last 0.2587 logged 0.2587 | rank:ok train:ok grad_first:ok grad_last:ok
+gcn L= 8 residual           | rank eval 27.40 train 27.40 logged 27.40 | grad first 1.387 logged 1.387 | grad last 3.14 logged 3.14 | rank:ok train:ok grad_first:ok grad_last:ok
+gcn L= 8 batchnorm          | rank eval 27.78 train 109.53 logged 5.36 | grad first 1.702 logged 1.698 | grad last 0.67 logged 0.6701 | bn:ok grad_first:ok grad_last:ok
+gcn L= 8 batchnorm_residual | rank eval 27.40 train 94.08 logged 71.53 | grad first 4.321 logged 4.325 | grad last 1.421 logged 1.421 | bn:ok grad_first:ok grad_last:ok
+gcn L=32 none               | rank eval 3.89 train 3.90 logged 3.90 | grad first 9.725e-07 logged 9.664e-07 | grad last 0.2576 logged 0.2576 | rank:ok train:ok grad_first:ok grad_last:ok
+gcn L=32 residual           | rank eval 1.12 train 1.12 logged 1.12 | grad first 1.489e+04 logged 1.489e+04 | grad last 5.445e+04 logged 5.446e+04 | rank:ok train:ok grad_first:ok grad_last:ok
+gcn L=32 batchnorm          | rank eval 3.90 train 110.29 logged 2.53 | grad first 129.6 logged 141.6 | grad last 0.8584 logged 0.8606 | bn:ok grad_first:ok grad_last:ok
+gcn L=32 batchnorm_residual | rank eval 1.12 train 68.89 logged 38.23 | grad first 8.351 logged 8.346 | grad last 1.999 logged 2.003 | bn:ok grad_first:ok grad_last:ok
+14/16 configurations pass all checks, 0 blocking failures

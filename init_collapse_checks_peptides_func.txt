@@ -1,0 +1,18 @@
+peptides_func on cuda, seed 42
+gat L= 8 none               | grad first 0.3904 logged 0.3904 | grad last 0.3338 logged 0.3338 | grad_first:ok grad_last:ok
+gat L= 8 residual           | grad first 55.55 logged 55.55 | grad last 75.15 logged 75.15 | grad_first:ok grad_last:ok
+gat L= 8 batchnorm          | grad first 0.9389 logged 0.9429 | grad last 0.09328 logged 0.09326 | grad_first:ok grad_last:ok
+gat L= 8 batchnorm_residual | grad first 2.072 logged 2.039 | grad last 0.1685 logged 0.171 | grad_first:ok grad_last:ok
+gat L=32 none               | grad first 6.128e-05 logged 6.114e-05 | grad last 0.1249 logged 0.1249 | grad_first:ok grad_last:ok
+gat L=32 residual           | grad first 8.808e+04 logged 1.148e+05 | grad last 8.215e+05 logged 8.215e+05 | grad_first:WARN grad_last:ok
+gat L=32 batchnorm          | grad first 59 logged 73.84 | grad last 0.06458 logged 0.06448 | grad_first:WARN grad_last:ok
+gat L=32 batchnorm_residual | grad first 60.5 logged 234 | grad last 0.2544 logged 0.2537 | grad_first:WARN grad_last:ok
+gcn L= 8 none               | grad first 0.2983 logged 0.2982 | grad last 0.3856 logged 0.3856 | grad_first:ok grad_last:ok
+gcn L= 8 residual           | grad first 26.53 logged 26.53 | grad last 63.54 logged 63.54 | grad_first:ok grad_last:ok
+gcn L= 8 batchnorm          | grad first 1.841 logged 1.783 | grad last 0.1266 logged 0.1266 | grad_first:ok grad_last:ok
+gcn L= 8 batchnorm_residual | grad first 2.471 logged 1.543 | grad last 0.1064 logged 0.1061 | grad_first:WARN grad_last:ok
+gcn L=32 none               | grad first 4.443e-05 logged 4.442e-05 | grad last 0.123 logged 0.123 | grad_first:ok grad_last:ok
+gcn L=32 residual           | grad first 4.298e+05 logged 4.298e+05 | grad last 8.888e+05 logged 8.888e+05 | grad_first:ok grad_last:ok
+gcn L=32 batchnorm          | grad first 71.9 logged 62.13 | grad last 0.1033 logged 0.1032 | grad_first:WARN grad_last:ok
+gcn L=32 batchnorm_residual | grad first 2028 logged 281.6 | grad last 0.146 logged 0.1439 | grad_first:WARN grad_last:ok
+10/16 configurations pass all checks, 0 blocking failures
