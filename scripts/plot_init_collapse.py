@@ -96,7 +96,7 @@ def summarize(runs: list[dict]) -> dict:
     }
 
 
-def plot(runs: list[dict], datasets: list[str], mode: str, path: Path) -> None:
+def plot(runs: list[dict], datasets: list[str], mode: str, path: Path, center: str = "median") -> None:
     fig, axes = plt.subplots(2, len(datasets), figsize=(3.4 * len(datasets), 5.4), sharex=True, sharey="row")
     axes = axes.reshape(2, len(datasets))
 
@@ -137,8 +137,9 @@ def plot(runs: list[dict], datasets: list[str], mode: str, path: Path) -> None:
             if not points:
                 continue
             xs = [d for d, _ in points]
-            q25, median, q75 = np.array([np.percentile(ranks, [25, 50, 75]) for _, ranks in points]).T
-            bottom.plot(xs, median, color=color, marker="o", markersize=4, label=name)
+            q25, q75 = np.array([np.percentile(ranks, [25, 75]) for _, ranks in points]).T
+            line = [getattr(np, center)(ranks) for _, ranks in points]
+            bottom.plot(xs, line, color=color, marker="o", markersize=4, label=name)
             bottom.fill_between(xs, q25, q75, color=color, alpha=0.18, linewidth=0)
         bottom.axhline(THRESHOLD, color="black", linestyle=":", linewidth=1)
         bottom.set_yscale("log")
@@ -151,7 +152,7 @@ def plot(runs: list[dict], datasets: list[str], mode: str, path: Path) -> None:
             ax.grid(alpha=0.3)
 
     axes[0, 0].set_ylabel(f"Collapse rate at init\n(effective rank ≤ {THRESHOLD:g})")
-    axes[1, 0].set_ylabel(f"Effective rank at init ({mode} mode)\nmedian, 25–75%")
+    axes[1, 0].set_ylabel(f"Effective rank at init ({mode} mode)\n{center}, 25–75%")
     fig.tight_layout(rect=(0, 0.06, 1, 1))
     # Collect by label, since a dataset may lack a line (e.g. no interpolating runs).
     by_label = {h.get_label(): h for ax in axes.flat for h in ax.get_lines() if not h.get_label().startswith("_")}
@@ -199,6 +200,41 @@ def write_tables(runs: list[dict], datasets: list[str], mode: str, stem: Path) -
     ]
     stem.with_suffix(".tex").write_text("\n".join(lines) + "\n")
 
+    # Collapse rate and mean effective rank per depth, with the pooled values in the last row.
+    n = len(datasets)
+    names = [DATASETS[dataset] for dataset in datasets]
+    rows = [
+        " & ".join(
+            ["All" if depth == "all" else str(depth)]
+            + [cell(q, summaries[depth, d][q]) for q in ("collapse_rate", "mean_effective_rank") for d in datasets]
+        )
+        + " \\\\"
+        for depth in (*depths, "all")
+    ]
+    lines = [
+        "% Requires \\usepackage{booktabs}.",
+        "\\begin{table}[t]",
+        "\\centering",
+        (
+            f"\\caption{{Rank collapse at initialization by depth ({mode} mode). A run is collapsed if its effective rank "
+            f"is at most {THRESHOLD:g}. Non-finite runs are excluded.}}"
+        ),
+        f"\\label{{tab:init-collapse-{mode}-by-depth}}",
+        "\\begin{tabular}{l" + "r" * (2 * n) + "}",
+        "\\toprule",
+        f" & \\multicolumn{{{n}}}{{c}}{{Collapse rate}} & \\multicolumn{{{n}}}{{c}}{{Mean effective rank}} \\\\",
+        f"\\cmidrule(lr){{2-{n + 1}}} \\cmidrule(lr){{{n + 2}-{2 * n + 1}}}",
+        " & ".join(["Depth", *names, *names]) + " \\\\",
+        "\\midrule",
+        *rows[:-1],
+        "\\midrule",
+        rows[-1],
+        "\\bottomrule",
+        "\\end{tabular}",
+        "\\end{table}",
+    ]
+    stem.with_name(f"{stem.name}_by_depth.tex").write_text("\n".join(lines) + "\n")
+
     print(f"Non-finite runs, {mode} mode (left out of rates and averages; non-finite/total):")
     for dataset in datasets:
         counts = [(depth, summaries[depth, dataset]) for depth in (*depths, "all")]
@@ -209,13 +245,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--inputs", nargs="+", required=True, type=Path)
     parser.add_argument("--mode", choices=("eval", "train"), default="eval")
+    parser.add_argument("--center", choices=("median", "mean"), default="median", help="line in the bottom row")
     parser.add_argument("--output-dir", default=Path("plots/init_collapse"), type=Path)
     args = parser.parse_args()
 
     runs = load(args.inputs, args.mode)
     datasets = [dataset for dataset in DATASETS if any(run["dataset"] == dataset for run in runs)]
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    plot(runs, datasets, args.mode, args.output_dir / f"init_collapse_{args.mode}.pdf")
+    suffix = "_mean" if args.center == "mean" else ""
+    plot(runs, datasets, args.mode, args.output_dir / f"init_collapse_{args.mode}{suffix}.pdf", args.center)
     write_tables(runs, datasets, args.mode, args.output_dir / f"init_collapse_table_{args.mode}")
     print(f"Saved figure and tables to {args.output_dir}")
 
