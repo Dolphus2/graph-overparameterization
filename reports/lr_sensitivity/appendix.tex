@@ -1,0 +1,26 @@
+% Draft. Needs graphicx. Figure paths are relative to the repository root.
+\subsection{Learning-rate sensitivity}
+\label{app:lr-sensitivity}
+
+The main experiments use a fixed learning rate per dataset: $10^{-2}$ on ogbn-arxiv, PubMed and Chameleon, and $10^{-3}$ on all others. To test whether our conclusions depend on this choice, we train models with no strategy, residual connections, BatchNorm (BN), and BN with residual connections at five learning rates from $10^{-4}$ to $10^{-2}$, on Amazon-ratings and Peptides-func (default $10^{-3}$), with two seeds each. Figure~\ref{fig:lr-train} compares the default with the best learning rate, chosen per configuration by training accuracy. The advantage of BN over no strategy in deep models is robust: averaged over depths 16 and 32, it is $0.45$ on Amazon-ratings with the best learning rate ($0.47$ with the default) and $0.08$ on Peptides-func ($0.07$). In shallow GCN and GAT models on Amazon-ratings, however, it is mostly an effect of the learning rate, and shrinks from $0.28$ to $0.06$ at depths 2 to 8. The comparison with residual connections also changes on this dataset. With a tuned learning rate, residual GCN and GAT models reach at least $99\%$ training accuracy at every depth, which BN alone does not, whereas GraphConv without BN fails to train at depths 32 and 64 at every learning rate. On Peptides-func, BN remains ahead of residual connections up to depth 32. Combining BN with residual connections is the most robust choice on Amazon-ratings, with a training accuracy of at least $0.96$ at depths 16 to 64 for all learning rates (Figure~\ref{fig:lr-heatmap}). Without residual connections, the best learning rate decreases with depth in most cases, so a fixed learning rate can overstate the degradation of deep models: on Peptides-func, a GAT with BN at depth 32 improves from $0.885$ to $0.988$ when the learning rate is lowered to $3 \cdot 10^{-4}$. Neither tuning nor doubling the number of epochs removes the drop of BN models at depth 64 (Figure~\ref{fig:lr-budget}). On Peptides-func, most runs with BN and residual connections at depths 32 and 64 are missing because of non-finite outputs in evaluation mode, so we draw no conclusions for them.
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\linewidth]{plots/lr_sensitivity/lr_sensitivity_train_acc.pdf}
+    \caption{Final training accuracy over depth at the default learning rate ($10^{-3}$) and at the best of five learning rates, chosen per point by training accuracy. Mean of two seeds; bands span both seeds. The dotted line marks $0.99$. Points with a failed seed are omitted, which affects BN + residual at depths 32 and 64 on Peptides-func.}
+    \label{fig:lr-train}
+\end{figure}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\linewidth]{plots/lr_sensitivity/lr_sensitivity_heatmap.pdf}
+    \caption{Final training accuracy for each learning rate and depth (mean of two seeds). Dots mark the best learning rate per depth, and are omitted where all learning rates give the same result or only one is available. Hatched cells have at least one failed seed. The color scales differ between datasets.}
+    \label{fig:lr-heatmap}
+\end{figure}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=0.75\linewidth]{plots/lr_sensitivity/lr_sensitivity_budget.pdf}
+    \caption{Training accuracy of BN models at the default settings, with twice the number of epochs, and with the best learning rate. Mean of two seeds; bands span both seeds.}
+    \label{fig:lr-budget}
+\end{figure}
