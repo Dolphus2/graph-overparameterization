@@ -12,8 +12,13 @@ def multilabel_ap(logits: Tensor, target: Tensor) -> float:
     """
     Macro average precision over labels, as in the LRGB/OGB evaluator: labels without both a
     positive and a negative example are skipped.
+
+    NaN if any prediction is not finite, since scikit-learn raises an error on those. Deep BN +
+    residual models can overflow in eval mode while training normally, and logging must not stop them.
     """
     y_pred, y_true = logits.float().cpu().numpy(), target.cpu().numpy()
+    if not np.isfinite(y_pred).all():
+        return float("nan")
     aps = [
         average_precision_score(y_true[:, i], y_pred[:, i])
         for i in range(y_true.shape[1])

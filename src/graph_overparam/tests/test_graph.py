@@ -2,6 +2,7 @@ import pytest
 import torch
 from torch_geometric.data import Batch, Data
 
+from graph_overparam.callbacks.eval_train_metrics import multilabel_ap
 from graph_overparam.datasets import SelectMaskSplit, set_split_masks
 from graph_overparam.lightning_modules import GraphPredictionModule, NodeClassificationModule
 from graph_overparam.networks import GraphNetwork
@@ -211,6 +212,16 @@ def test_oversmoothing_metrics_distinguish_smooth_from_varied():
 
     assert dirichlet_energy(varied, edge_index) > dirichlet_energy(smooth, edge_index)
     assert effective_rank(varied) > effective_rank(smooth)
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf")])
+def test_logged_metrics_are_nan_for_nonfinite_outputs(bad):
+    """Outputs that overflow in eval mode must be logged as NaN, not stop the training run."""
+    logits, target = torch.randn(20, 3), torch.randint(0, 2, (20, 3))
+    assert 0 <= multilabel_ap(logits, target) <= 1
+    logits[0, 0] = bad
+    assert torch.isnan(torch.tensor(multilabel_ap(logits, target)))
+    assert torch.isnan(effective_rank(logits))
 
 
 def test_zero_collapse_metrics():

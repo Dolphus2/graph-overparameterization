@@ -16,7 +16,7 @@
 
 - **Grid:** LR 1e-4, 3e-4, 1e-3 (default), 3e-3, 1e-2; strategies none, residual, BN, BN + residual; GraphConv, GCN, GAT; depths 2-64; seeds 42 and 43. That is 720 runs per dataset.
 - **Budget control:** BN at the default LR with twice the epochs, 36 runs per dataset.
-- **Fixed:** width 128, dropout 0, He initialization, AdamW without weight decay, 5% warm-up with cosine decay, gradient clipping at 1. 2,000 epochs on Amazon-ratings, 100 on Peptides-func.
+- **Fixed:** width 128, dropout 0, He initialization of the encoder and decoder (`he_init=true`; the graph convolutions keep the PyG default), AdamW without weight decay, 5% warm-up with cosine decay, gradient clipping at 1. 2,000 epochs on Amazon-ratings, 100 on Peptides-func.
 - **Training accuracy:** train mode, mean over the batches of the final epoch. It is per label on Peptides-func, where 0.86 is about the level of models that learn nothing.
 - **Best LR:** highest mean training accuracy per dataset, architecture, strategy and depth. For test scores it is chosen by validation score.
 
@@ -84,6 +84,7 @@ Longer training gives small gains up to depth 32. At depth 64 it helps GraphConv
 
 ## Limitations
 
+- **The Peptides-func runs do not match the initialization of the main figure,** which uses `he_init=false` for this dataset. Sweep `50r2opmz` repeats the grid with `he_init=false` and should replace these results once finished.
 - **Only datasets with a default LR of 1e-3 were tested.** The main sweeps on ogbn-arxiv, PubMed and Chameleon use 1e-2, so these results do not cover them directly.
 - **47 of 720 Peptides-func runs failed,** 44 with BN + residual at depth 32 and 64 and 3 with BN at depth 64. All stopped in the logging callback (`eval_train_metrics.py`, `multilabel_ap`), because the eval-mode outputs were NaN or infinite. In 45 runs the training loss was still finite (0.13-0.37), so these are missing results and not evidence of failed training. The other two, GAT with BN at depth 64 and LR 1e-2, diverged: their training loss is NaN. No conclusion is possible for BN + residual at depth 32 and 64 there. Where only some learning rates finished, "best" is chosen among those.
 - **BN + residual has exploding validation loss on Peptides-func in every run at depth 8 and above,** including those that finished (median final value 5e19 at depth 16). Its eval-mode and test scores there come from models with extreme outputs and should be read with care. The train-mode accuracy used in the main figures is not affected.

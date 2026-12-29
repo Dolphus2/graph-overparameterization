@@ -40,7 +40,10 @@ def effective_rank(x: Tensor) -> Tensor:
     """
     Effective (numerical) rank (Roy & Vetterli, 2007): exp of the Shannon entropy of the
     normalized singular value spectrum. 1.0 means all energy lies on a single direction.
+    NaN if `x` is not finite: the SVD then raises an error or gives a meaningless rank of 1.
     """
+    if not torch.isfinite(x).all():
+        return torch.full((), float("nan"), device=x.device)
     singular_values = torch.linalg.svdvals(x.float())
     singular_values = singular_values[singular_values > 0]
     if singular_values.numel() == 0:
