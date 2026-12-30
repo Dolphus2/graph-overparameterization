@@ -1,7 +1,6 @@
 /logs
 /outputs
 /hpc
-/playgrounds
 /playground
 /data
 /wandb
@@ -9,7 +8,6 @@
 /configs/my_experiment/*
 /latex/refs.bib
 notes.md
-.claude
 
 
 # ruff cache
