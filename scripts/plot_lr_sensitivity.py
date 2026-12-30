@@ -1,17 +1,20 @@
 """
 Learning-rate sensitivity: final accuracy over depth and learning rate, for four strategies.
 
-The main measure is the train-mode `train_acc` of the final epoch, averaged over the batches of that
-epoch, as in the other training figures. The eval-mode accuracy on the full training set is stored
-next to it. Test scores are those of the final-epoch weights: accuracy on Amazon-ratings, average
-precision on Peptides-func.
+The main measure is the final training score, as in the other training figures: the train-mode
+`train_acc` on Amazon-ratings, and the average precision (AP) in eval mode on the full training set on
+Peptides-func. The per-label accuracy of the latter (`train_acc`, averaged over the batches of the
+final epoch) is stored next to it. Test scores are those of the final-epoch weights: accuracy on
+Amazon-ratings, AP on Peptides-func.
 
-"Best" learning rate means the one with the highest mean training accuracy over the seeds, chosen per
+"Best" learning rate means the one with the highest mean training score over the seeds, chosen per
 dataset, architecture, strategy and depth. For the test figure it is chosen by validation score.
 Only learning rates where all seeds finished are considered.
 
-Failed runs are kept in the CSV without metrics. They stopped in the metrics callback, because the
-eval-mode outputs were not finite. In all but two of them the training loss was still finite.
+Some deep BN and BN + residual runs on Peptides-func have non-finite eval-mode outputs, so their
+training, validation or test AP is missing. A learning rate is not eligible as "best" if any seed has
+a non-finite score, and is hatched in the heatmap. In the other figures, seeds without a finite score
+are left out of the mean.
 
 Usage (data is cached as CSV in the output folder; --refresh downloads it again):
     python scripts/plot_lr_sensitivity.py [--refresh]
@@ -46,10 +49,11 @@ PROJECT = "graph_overparam"
 # Per dataset: the learning-rate sweep, and the BN control with twice the epochs at the default rate.
 SWEEPS = {"amazon_ratings": ("iil5hq0o", "jv1dv03o"), "peptides_func": ("2x1utb58", "xvs2jyuq")}
 EPOCHS = {"amazon_ratings": 2000, "peptides_func": 100}
-METRICS = ["train_acc", "train_acc_eval", "val_score", "test_score"]
+METRICS = ["train_score", "train_acc", "train_acc_eval", "val_score", "test_score"]
 FIELDS = ["run_id", "sweep", "state", "dataset", "arch", "strategy", "depth", "lr", "seed", "epochs", "nonfinite"]
 
 DATASETS = {"amazon_ratings": "Amazon-ratings", "peptides_func": "Peptides-func"}
+TRAIN_LABELS = {"amazon_ratings": "train accuracy", "peptides_func": "training AP"}
 TEST_LABELS = {"amazon_ratings": "test accuracy", "peptides_func": "test AP"}
 ARCHS = {"gnn": "GraphConv", "gcn": "GCN", "gat": "GAT"}
 DEPTHS = [2, 4, 8, 16, 32, 64]
@@ -113,8 +117,10 @@ def fetch_sweep(sweep: str) -> list[dict]:
                 run["nonfinite"] = int(not math.isfinite(float(summary["train_loss"])))
                 run["train_acc"] = summary["train_acc"]
                 run["train_acc_eval"] = summary["train_label_acc_eval" if peptides else "train_acc_eval"]
+                run["train_score"] = float(summary["train_ap_eval" if peptides else "train_acc"])
                 run["val_score"] = summary[f"val_{score}"]
-                run["test_score"] = summary[f"test_{score}_final"]
+                # Lightning leaves NaN test metrics out of the summary.
+                run["test_score"] = summary.get(f"test_{score}_final", math.nan)
             runs.append(run)
         if not page["pageInfo"]["hasNextPage"]:
             return runs
@@ -177,7 +183,9 @@ def read_cells(path: Path) -> tuple[dict, dict]:
 
 
 def best_lr(cell: dict, metric: str) -> float:
-    return max(sorted(cell), key=lambda lr: cell[lr][metric].mean())
+    """Learning rate with the highest mean. One with a non-finite seed only wins if all have one."""
+    means = {lr: cell[lr][metric].mean() for lr in sorted(cell)}
+    return max(means, key=lambda lr: means[lr] if math.isfinite(means[lr]) else -math.inf)
 
 
 def style(ax: plt.Axes) -> None:
@@ -193,7 +201,9 @@ def style(ax: plt.Axes) -> None:
 
 
 def draw(ax: plt.Axes, points: dict, color: str, marker: str, solid: bool) -> None:
-    """Mean over the seeds, with a band from the lowest to the highest seed."""
+    """Mean over the seeds with a finite value, with a band from the lowest to the highest seed."""
+    points = {x: values[np.isfinite(values)] for x, values in points.items()}
+    points = {x: values for x, values in points.items() if len(values)}
     xs = sorted(points)
     if not xs:
         return
@@ -225,7 +235,7 @@ def plot_default_vs_best(cells: dict, metric: str, select: str, path: Path) -> N
         for j, (arch, tuned) in enumerate((arch, tuned) for arch in ARCHS for tuned in (False, True)):
             ax = axes[i, j]
             style(ax)
-            if metric == "train_acc":
+            if metric == "train_score":
                 threshold(ax)
             for strategy, (_, color, marker, solid) in STRATEGIES.items():
                 points = {}
@@ -239,20 +249,20 @@ def plot_default_vs_best(cells: dict, metric: str, select: str, path: Path) -> N
                 ax.set_title(f"{ARCHS[arch]} · {'best' if tuned else 'default'} LR", fontsize=10, color=INK)
             else:
                 ax.set_xlabel("depth", fontsize=10, color=INK)
-        label = "train accuracy" if metric == "train_acc" else TEST_LABELS[dataset]
+        label = (TRAIN_LABELS if metric == "train_score" else TEST_LABELS)[dataset]
         axes[i, 0].set_ylabel(f"{DATASETS[dataset]}\n{label}", fontsize=10, color=INK)
     handles = [
         Line2D([], [], color=c, marker=m, markersize=5, linewidth=1.5, label=label,
                linestyle="-" if solid else (0, (3, 1.5)), markerfacecolor=c if solid else "white")
         for label, c, m, solid in STRATEGIES.values()
     ]  # fmt: skip
-    if metric == "train_acc":
+    if metric == "train_score":
         handles.append(Line2D([], [], color="#8a8984", linewidth=0.8, linestyle=(0, (1, 1.5)), label="0.99"))
     save(fig, handles, path)
 
 
 def plot_heatmaps(cells: dict, path: Path) -> None:
-    """Training accuracy for every learning rate and depth. Dots mark the best learning rate per depth."""
+    """Training score for every learning rate and depth. Dots mark the best learning rate per depth."""
     fig = plt.figure(figsize=(12.3, 7.2))
     halves = fig.subfigures(1, 2, wspace=0)
     cmap = plt.get_cmap("Blues").copy()
@@ -265,7 +275,7 @@ def plot_heatmaps(cells: dict, path: Path) -> None:
             (strategy, arch): np.array(
                 [
                     [
-                        cells[(dataset, arch, strategy, depth)].get(lr, {}).get("train_acc", np.array(np.nan)).mean()
+                        cells[(dataset, arch, strategy, depth)].get(lr, {}).get("train_score", np.array(np.nan)).mean()
                         for lr in LRS
                     ]
                     for depth in DEPTHS
@@ -299,14 +309,17 @@ def plot_heatmaps(cells: dict, path: Path) -> None:
             if j == 0:
                 ax.set_ylabel(f"{STRATEGIES[strategy][0]}\ndepth", fontsize=9, color=INK)
         bar = half.colorbar(image, cax=half.add_axes((0.865, 0.12, 0.022, 0.78)))
-        bar.set_label("train accuracy", fontsize=9, color=INK)
+        bar.set_label(TRAIN_LABELS[dataset], fontsize=9, color=INK)
         bar.ax.tick_params(colors=MUTED, labelsize=8)
         bar.outline.set_edgecolor("#8a8984")
     handles = [
         Line2D([], [], color="#eb6834", marker="o", linestyle="", markersize=5, label="best learning rate per depth"),
-        Patch(facecolor="white", edgecolor="#b5b4ae", hatch="////", label="missing (at least one seed failed)"),
     ]
-    fig.legend(handles=handles, loc="lower center", ncol=2, frameon=False, fontsize=9)
+    every = [cells[(d, a, s, depth)] for d in DATASETS for a in ARCHS for s in STRATEGIES for depth in DEPTHS]
+    if any(lr not in cell or not np.isfinite(cell[lr]["train_score"]).all() for cell in every for lr in LRS):
+        label = "undefined (non-finite outputs in at least one seed)"
+        handles.append(Patch(facecolor="white", edgecolor="#b5b4ae", hatch="////", label=label))
+    fig.legend(handles=handles, loc="lower center", ncol=len(handles), frameon=False, fontsize=9)
     for ext in ("pdf", "png"):
         fig.savefig(path.with_suffix(f".{ext}"), dpi=200)
     plt.close(fig)
@@ -327,9 +340,9 @@ def plot_budget(cells: dict, budget: dict, path: Path) -> None:
         threshold(ax)
         keys = {depth: (dataset, arch, "batchnorm", depth) for depth in DEPTHS}
         points = [
-            {d: cells[k][DEFAULT_LR]["train_acc"] for d, k in keys.items()},
-            {d: budget[k]["train_acc"] for d, k in keys.items()},
-            {d: cells[k][best_lr(cells[k], "train_acc")]["train_acc"] for d, k in keys.items()},
+            {d: cells[k][DEFAULT_LR]["train_score"] for d, k in keys.items()},
+            {d: budget[k]["train_score"] for d, k in keys.items()},
+            {d: cells[k][best_lr(cells[k], "train_score")]["train_score"] for d, k in keys.items()},
         ]
         for values, spec in zip(points, lines.values()):
             draw(ax, values, *spec)
@@ -338,7 +351,7 @@ def plot_budget(cells: dict, budget: dict, path: Path) -> None:
         else:
             ax.set_xlabel("depth", fontsize=10, color=INK)
         if j == 0:
-            ax.set_ylabel(f"{DATASETS[dataset]}\ntrain accuracy", fontsize=10, color=INK)
+            ax.set_ylabel(f"{DATASETS[dataset]}\n{TRAIN_LABELS[dataset]}", fontsize=10, color=INK)
     handles = [
         Line2D([], [], color=c, marker=m, markersize=5, linewidth=1.5, label=label,
                linestyle="-" if solid else (0, (3, 1.5)), markerfacecolor=c if solid else "white")
@@ -359,7 +372,7 @@ def main() -> None:
     cells, budget = read_cells(runs_csv)
 
     out = args.output_dir
-    plot_default_vs_best(cells, "train_acc", "train_acc", out / "lr_sensitivity_train_acc")
+    plot_default_vs_best(cells, "train_score", "train_score", out / "lr_sensitivity_train_acc")
     plot_default_vs_best(cells, "test_score", "val_score", out / "lr_sensitivity_test")
     plot_heatmaps(cells, out / "lr_sensitivity_heatmap")
     plot_budget(cells, budget, out / "lr_sensitivity_budget")

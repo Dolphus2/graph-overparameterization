@@ -1,28 +1,33 @@
 """
 AFRC (20 iterations, one edge added and removed per iteration) vs. AFRC heuristic (one pass, edge
 counts from the curvature thresholds): final training accuracy over depth, and training accuracy
-over epochs for a few paired configurations.
+over epochs for a few paired configurations. No strategy, residual connections, BN and BN + residual are
+shown for reference: each panel has the two that match its use of BN. BN alone was not run at dropout
+0.5, so the dropout figure shows none, residual and BN + residual.
 
-The accuracy is the train-mode `train_acc`, the only training accuracy logged by both sets of runs,
-averaged over the batches of an epoch (the node datasets have one batch per epoch). The W&B summary
-value is not used for Peptides-func, since it covers only the last batch.
+The accuracy is the train-mode `train_acc` (one batch per epoch). On Peptides-func, average precision
+(AP) replaces accuracy everywhere, also in the `*_acc` columns of the CSVs: `train_ap_eval` (eval mode,
+full training set) for training, `val_ap` and `test_ap_final` otherwise. A few BN + residual runs have
+non-finite outputs and thus no AP. They are left out of the means.
 
 Only finished runs are used. If a configuration and seed was run more than once, the run listed in
 `scripts/init_runs.csv` is kept, else the newest one.
 
-With `--metric test`, the figures show test accuracy instead and include BN + residual. It is the
+With `--metric test`, the figures show test accuracy instead. It is the
 accuracy of the final-epoch weights (`test_acc_final`), not of the val-best checkpoint. Test accuracy
 is only computed after training, so the curves over epochs show validation accuracy, with the final
 test accuracy as markers. The paired configurations are the same as for training accuracy.
 
 Usage (data is cached as CSV in the output folder; --refresh downloads it again):
-    python scripts/plot_afrc.py [--metric {train,test}] [--refresh]
+    python scripts/plot_afrc.py [--metric {train,test}] [--refresh] [--datasets DATASET ...]
+With --datasets, --refresh only replaces the rows of those datasets and keeps the others.
 """
 
 import argparse
 import csv
 import json
 import logging
+import math
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -43,16 +48,16 @@ logger = logging.getLogger(__name__)
 ENTITY = "gabrielruge-technical-university-of-denmark"
 PROJECT = "graph_overparam"
 
-# Per dataset and dropout: AFRC sweeps, AFRC heuristic sweep. All use width 128 and He init.
+# Per dataset and dropout: sweeps of AFRC and most references, AFRC heuristic sweep. All use width 128 and He init.
 SWEEPS = {
-    ("amazon_ratings", 0.0): (["yb2xa3mn", "pw79rbap"], "0g11ra69"),
+    ("amazon_ratings", 0.0): (["yb2xa3mn", "pw79rbap", "vdy86nbf"], "0g11ra69"),
     ("ogbn_arxiv", 0.0): (["baf7nduv", "3l6jx6gx", "jvpa8dbb", "kcl23f7f"], "k2a59itr"),
-    # The he_init=true rerun, not the paper's runs (he_init=false without BN).
+    # The he_init=true rerun, not the earlier runs, which mixed both initializations.
     ("peptides_func", 0.0): (["0mtzjbr3"], "5zxvs38o"),
     ("chameleon", 0.0): (["mxh1owxj"], "8gdrams5"),
-    ("chameleon_filtered", 0.0): (["x4tmo1mi", "f3xeg25t"], "0yiz5oag"),
-    ("pubmed", 0.0): (["45l929kk", "hefjrogo"], "ltpnayvb"),
-    ("roman_empire", 0.0): (["2ueuik93", "q3x8zvgs"], "5qzwfm0f"),
+    ("chameleon_filtered", 0.0): (["x4tmo1mi", "f3xeg25t", "mwta8l4y"], "0yiz5oag"),
+    ("pubmed", 0.0): (["45l929kk", "hefjrogo", "x8k78fdz"], "ltpnayvb"),
+    ("roman_empire", 0.0): (["2ueuik93", "q3x8zvgs", "ihhnp8fx"], "5qzwfm0f"),
     ("amazon_ratings", 0.5): (["m61ootpx"], "z8tao2t0"),
     ("chameleon", 0.5): (["ci01o6bv"], "mq6ar7gx"),
     ("chameleon_filtered", 0.5): (["ybyq0w8x"], "oce6hwo5"),
@@ -73,10 +78,19 @@ ARCHS = {"gnn": "GraphConv", "gcn": "GCN", "gat": "GAT"}
 DEPTHS = [2, 4, 8, 16, 32, 64]
 INTERPOLATES = 0.99
 
-# Colors and markers of plots/depth_train_acc_focus_p0.pdf; the heuristic gets an unused hue.
-METHODS = {"afrc": ("AFRC", "#eda100", "v"), "afrc_heuristic": ("AFRC heuristic", "#4a3aa7", "D")}
-# BN + residual has BN, so it is only shown next to the BN variants, and in the dropout figure.
-RESIDUAL = {"batchnorm_residual": ("BN + residual", "#2a78d6", "s")}
+# Label, color, marker, as in plots/depth_train_acc_focus_p0.pdf; the heuristic gets an unused hue.
+# Every method exists without and with BN, and a panel shows the variant that matches its use of BN.
+METHODS = {
+    "none": ("none / BN only", "#52514e", "o"),
+    "residual": ("Residual / BN+Residual", "#2a78d6", "s"),
+    "afrc": ("AFRC / BN+AFRC", "#eda100", "v"),
+    "afrc_heuristic": ("AFRC heuristic / BN+AFRC heuristic", "#4a3aa7", "D"),
+}
+# Strategy config -> method, uses BN.
+STRATEGIES = {name: (name, 0) for name in METHODS} | {
+    "batchnorm": ("none", 1),
+    **{f"batchnorm_{name}": (name, 1) for name in METHODS if name != "none"},
+}
 INK, MUTED, GRID = "#0b0b0b", "#52514e", "#e6e5e0"
 FIELDS = ["run_id", "sweep", "dataset", "arch", "batchnorm", "method", "dropout", "depth", "seed"]
 
@@ -97,24 +111,21 @@ query History($entity: String!, $project: String!, $run: String!, $specs: [JSONS
 """
 
 
-def afrc_config(strategy: dict) -> dict | None:
-    """The config of the AFRC strategy, which may be stacked with BN in a composite strategy."""
-    for sub in [strategy, *strategy.get("strategies", [])]:
-        if sub["_target_"].endswith("AFRCRewiringStrategy"):
-            return sub
-    return None
+def wandb_key(metric: str, dataset: str) -> str:
+    """The logged metric behind an accuracy: average precision on Peptides-func."""
+    if dataset == "peptides_func":
+        return {"train_acc": "train_ap_eval", "val_acc": "val_ap", "test_acc": "test_ap_final"}[metric]
+    return "test_acc_final" if metric == "test_acc" else metric
 
 
-def method_of(strategy: dict) -> str | None:
-    afrc = afrc_config(strategy)
-    if afrc is not None:
-        return "afrc_heuristic" if afrc.get("use_curvature_thresholds") else "afrc"
-    targets = [sub["_target_"].split(".")[-1] for sub in strategy.get("strategies", [])]
-    return "batchnorm_residual" if targets == ["BatchNormStrategy", "ResidualStrategy"] else None
+def metric_label(split: str, dataset: str) -> str:
+    if dataset == "peptides_func":
+        return f"{'training' if split == 'train' else split} AP"
+    return f"{split} accuracy"
 
 
-def fetch_sweep(sweep: str, methods: dict) -> list[dict]:
-    """The finished runs of a sweep that use one of the methods."""
+def fetch_sweep(sweep: str) -> list[dict]:
+    """The finished runs of a sweep that use one of the strategies."""
     runs, cursor, dropped = [], None, 0
     while True:
         variables = {"entity": ENTITY, "project": PROJECT, "cursor": cursor, "filters": json.dumps({"sweep": sweep})}
@@ -122,9 +133,10 @@ def fetch_sweep(sweep: str, methods: dict) -> list[dict]:
         for node in (edge["node"] for edge in page["edges"]):
             config = _dewrap_config(json.loads(node["config"]))
             network = config["model"]["network"]
-            method = method_of(network["strategy"])
-            if method not in methods:
+            strategy = config["strategy@model.network.strategy"]
+            if strategy not in STRATEGIES:
                 continue
+            method, bn = STRATEGIES[strategy]
             if node["state"] != "finished":
                 dropped += 1
                 continue
@@ -137,13 +149,14 @@ def fetch_sweep(sweep: str, methods: dict) -> list[dict]:
                     "sweep": sweep,
                     "dataset": config["task_name"],
                     "arch": network["conv_type"],
-                    "batchnorm": int("strategies" in network["strategy"]),
+                    "batchnorm": bn,
                     "method": method,
                     "dropout": float(network["dropout"]),
                     "depth": network["num_layers"],
                     "seed": config["seed"],
-                    "train_acc": summary["train_acc"],
-                    "test_acc": summary["test_acc_final"],
+                    "train_acc": float(summary[wandb_key("train_acc", config["task_name"])]),
+                    # Lightning leaves NaN test metrics out of the summary.
+                    "test_acc": float(summary.get(wandb_key("test_acc", config["task_name"]), math.nan)),
                     "created": node["createdAt"],
                 }
             )
@@ -173,21 +186,15 @@ def fetch_epochs(run_id: str, key: str) -> dict[int, float]:
     data = _gql(HISTORY_QUERY, {"entity": ENTITY, "project": PROJECT, "run": run_id, "specs": specs})
     epochs = defaultdict(list)
     for row in data["project"]["run"]["sampledHistory"][0]:
-        epochs[row["epoch"]].append(row[key])
+        epochs[row["epoch"]].append(float(row[key]))  # NaN is stored as a string
     return {epoch: float(np.mean(values)) for epoch, values in sorted(epochs.items())}
 
 
-def fetch_runs(methods: dict, metric: str) -> list[dict]:
-    sweeps = [s for afrc, heuristic in SWEEPS.values() for s in (*afrc, heuristic)]
+def fetch_runs(datasets: list[str]) -> list[dict]:
+    selected = [ids for (dataset, _), ids in SWEEPS.items() if dataset in datasets]
+    sweeps = [s for afrc, heuristic in selected for s in (*afrc, heuristic)]
     with ThreadPoolExecutor(12) as pool:
-        runs = deduplicate([run for sweep in pool.map(lambda s: fetch_sweep(s, methods), sweeps) for run in sweep])
-        if metric == "test_acc":
-            return runs
-        peptides = [run for run in runs if run["dataset"] == "peptides_func"]
-        for run, epochs in zip(peptides, pool.map(lambda r: fetch_epochs(r["run_id"], "train_acc"), peptides)):
-            assert max(epochs) == 99, run["run_id"]
-            run["train_acc"] = epochs[99]
-    return runs
+        return deduplicate([run for sweep in pool.map(fetch_sweep, sweeps) for run in sweep])
 
 
 def write_csv(path: Path, fields: list[str], rows: list[dict]) -> None:
@@ -218,7 +225,7 @@ def threshold(ax: plt.Axes) -> None:
     ax.axhline(INTERPOLATES, color="#8a8984", linewidth=0.8, linestyle=(0, (3.7, 1.6)), zorder=1)
 
 
-def plot_depth(runs: list[dict], methods: dict, metric: str, datasets: list[str], dropout: float, path: Path) -> None:
+def plot_depth(runs: list[dict], metric: str, datasets: list[str], dropout: float, path: Path) -> None:
     """Mean over seeds with a band of one standard deviation. For training accuracy, filled markers interpolate."""
     train = metric == "train_acc"
     cols = [(arch, bn) for arch in ARCHS for bn in ((0, 1) if dropout == 0 else (0,))]
@@ -236,33 +243,35 @@ def plot_depth(runs: list[dict], methods: dict, metric: str, datasets: list[str]
         if train:
             threshold(ax)
         missing = {}
-        for method, (_, color, marker) in methods.items():
-            if method in RESIDUAL and dropout == 0 and not bn:
-                continue
-            # In the dropout figure the AFRC runs have no BN, but BN + residual does.
-            key_bn = 1 if method in RESIDUAL else bn
-            values = {d: cells.get((dataset, dropout, arch, key_bn, d, method), []) for d in DEPTHS}
+        lines = [(method, bn, "-") for method in METHODS]
+        if dropout > 0:
+            lines.append(("residual", 1, "--"))
+        for method, line_bn, linestyle in lines:
+            _, color, marker = METHODS[method]
+            values = {d: cells.get((dataset, dropout, arch, line_bn, d, method), []) for d in DEPTHS}
+            missing[method, line_bn] = [d for d in DEPTHS if not values[d]]
+            values = {d: [v for v in values[d] if math.isfinite(v)] for d in DEPTHS}
             xs = [d for d in DEPTHS if values[d]]
-            missing[method] = [d for d in DEPTHS if not values[d]]
             if not xs:
                 continue
             mean = np.array([np.mean(values[d]) for d in xs])
             std = np.array([np.std(values[d]) for d in xs])
             ax.fill_between(xs, mean - std, np.minimum(mean + std, 1), color=color, alpha=0.15, linewidth=0)
-            ax.plot(xs, mean, color=color, linewidth=1.5, zorder=3)
+            ax.plot(xs, mean, color=color, linewidth=1.5, linestyle=linestyle, zorder=3)
             for x, y in zip(xs, mean):
                 full = not train or y >= INTERPOLATES
                 ax.plot(
-                    x, y, marker=marker, markersize=8 if marker == "v" else 4, linestyle="", zorder=4,
+                    x, y, marker=marker, markersize=5.5 if marker == "v" else 4, linestyle="", zorder=4,
                     markerfacecolor=color if full else "white", markeredgecolor=color, markeredgewidth=1.1,
                 )  # fmt: skip
         notes = []
-        if missing["afrc"] == missing["afrc_heuristic"] == DEPTHS:
-            notes.append("not run" if len(missing) == 2 else "AFRC not run")
-        elif missing["afrc_heuristic"]:
-            notes.append(f"heuristic failed\nat depth {', '.join(map(str, missing['afrc_heuristic']))}")
-        if missing.get("batchnorm_residual"):
-            notes.append(f"BN + residual failed\nat depth {', '.join(map(str, missing['batchnorm_residual']))}")
+        if missing["afrc", bn] == missing["afrc_heuristic", bn] == DEPTHS:
+            notes.append("AFRC not run")
+        elif missing["afrc_heuristic", bn]:
+            notes.append(f"heuristic missing\nat depth {', '.join(map(str, missing['afrc_heuristic', bn]))}")
+        others = [d for (method, _), depths in missing.items() if not method.startswith("afrc") for d in depths]
+        if others:
+            logger.info("%s, dropout %g, %s, BN %d: reference missing at %s", dataset, dropout, arch, bn, others)
         ax.text(0.04, 0.06, "\n".join(notes), transform=ax.transAxes, fontsize=7, color=MUTED)
         ax.set_xscale("log", base=2)
         ax.xaxis.set_major_locator(FixedLocator(DEPTHS))
@@ -275,12 +284,22 @@ def plot_depth(runs: list[dict], methods: dict, metric: str, datasets: list[str]
         if i == len(datasets) - 1:
             ax.set_xlabel("depth", fontsize=10, color=INK)
         if j == 0:
-            ax.set_ylabel(f"{DATASETS[dataset]}\n{'train' if train else 'test'} accuracy", fontsize=10, color=INK)
+            ax.set_ylabel(
+                f"{DATASETS[dataset]}\n{metric_label('train' if train else 'test', dataset)}", fontsize=10, color=INK
+            )
 
     handles = [
-        Line2D([], [], color=color, marker=marker, linewidth=1.5, markersize=5.5, label=label)
-        for label, color, marker in methods.values()
-    ]
+        Line2D([], [], color=color, marker=marker, linewidth=1.5, markersize=5.5,
+               label=label if dropout == 0 else label.split(" / ")[0])
+        for label, color, marker in METHODS.values()
+    ]  # fmt: skip
+    if dropout > 0:
+        _, color, marker = METHODS["residual"]
+        handles.append(
+            Line2D(
+                [], [], color=color, marker=marker, linewidth=1.5, linestyle="--", markersize=5.5, label="BN+Residual"
+            )
+        )
     legend = ((MUTED, f"interpolates (≥{INTERPOLATES})"), ("white", "does not interpolate")) if train else ()
     for face, label in legend:
         handles.append(Line2D([], [], color=MUTED, marker="o", linestyle="", markerfacecolor=face, label=label))
@@ -288,9 +307,10 @@ def plot_depth(runs: list[dict], methods: dict, metric: str, datasets: list[str]
 
 
 def save(fig: plt.Figure, handles: list, path: Path) -> None:
-    height = fig.get_figheight()
-    fig.tight_layout(rect=(0, 0.4 / height, 1, 1))
-    fig.legend(handles=handles, loc="lower center", ncol=len(handles), frameon=False, fontsize=9)
+    height, two_rows = fig.get_figheight(), fig.get_figwidth() < 10 or len(handles) > 6
+    fig.tight_layout(rect=(0, (0.65 if two_rows else 0.4) / height, 1, 1))
+    ncol = math.ceil(len(handles) / 2) if two_rows else len(handles)
+    fig.legend(handles=handles, loc="lower center", ncol=ncol, frameon=False, fontsize=9)
     for ext in ("pdf", "png"):
         fig.savefig(path.with_suffix(f".{ext}"), dpi=200)
     plt.close(fig)
@@ -318,7 +338,7 @@ def select_pairs(runs: list[dict]) -> list[tuple[str, tuple]]:
     return picks
 
 
-def plot_curves(runs: list[dict], methods: dict, metric: str, picks: list, curves: dict, path: Path) -> None:
+def plot_curves(runs: list[dict], metric: str, picks: list, curves: dict, path: Path) -> None:
     train = metric == "train_acc"
     fig, axes = plt.subplots(2, len(FOCUS), figsize=(12.3, 5.6), squeeze=False)
     for ax, (kind, key) in zip(axes.flat, picks):
@@ -326,7 +346,7 @@ def plot_curves(runs: list[dict], methods: dict, metric: str, picks: list, curve
         if train:
             threshold(ax)
         dataset, _, arch, bn, depth = key
-        for method, (_, color, marker) in methods.items():
+        for method, (_, color, marker) in METHODS.items():
             selected = [r for r in runs if config_key(r) == key and r["method"] == method]
             for run in selected:
                 epochs = curves[run["run_id"]]
@@ -336,8 +356,8 @@ def plot_curves(runs: list[dict], methods: dict, metric: str, picks: list, curve
                     linewidth=1.5 if first else 0.8, alpha=1 if first else 0.35, zorder=3 if first else 2,
                 )  # fmt: skip
             if selected and not train:
-                x = (1.03 + 0.035 * list(methods).index(method)) * (1 + max(curves[selected[0]["run_id"]]))
-                y = np.mean([r[metric] for r in selected])
+                x = (1.03 + 0.035 * list(METHODS).index(method)) * (1 + max(curves[selected[0]["run_id"]]))
+                y = np.nanmean([r[metric] for r in selected])
                 ax.plot(x, y, color=color, marker=marker, markersize=6, markeredgecolor="white", zorder=5)
         ax.set_title(
             f"{DATASETS[dataset]} · {ARCHS[arch]} · {'with' if bn else 'no'} BN · depth {depth}\n({kind if train else kind.replace('gap', 'training gap')})",
@@ -345,13 +365,14 @@ def plot_curves(runs: list[dict], methods: dict, metric: str, picks: list, curve
         )  # fmt: skip
     for ax in axes[-1]:
         ax.set_xlabel("epoch", fontsize=10, color=INK)
-    for ax in axes[:, 0]:
-        ax.set_ylabel("train accuracy" if train else "validation accuracy", fontsize=10, color=INK)
-    handles = [Line2D([], [], color=color, linewidth=1.5, label=label) for label, color, _ in methods.values()]
+    for ax, (_, key) in zip(axes.flat, picks):
+        if key[0] in (FOCUS[0], "peptides_func"):  # the first column, and the one that shows AP
+            ax.set_ylabel(metric_label("train" if train else "validation", key[0]), fontsize=10, color=INK)
+    handles = [Line2D([], [], color=color, linewidth=1.5, label=label) for label, color, _ in METHODS.values()]
     handles.append(Line2D([], [], color=MUTED, linewidth=1.5, label="seed 42"))
     handles.append(Line2D([], [], color=MUTED, linewidth=0.8, alpha=0.5, label="seeds 43, 44"))
     if not train:
-        label = "final test accuracy (mean)"
+        label = "final test score (mean)"
         handles.append(Line2D([], [], color=MUTED, marker="o", linestyle="", markersize=6, label=label))
     save(fig, handles, path)
 
@@ -361,25 +382,29 @@ def main() -> None:
     parser.add_argument("--metric", choices=("train", "test"), default="train")
     parser.add_argument("--output-dir", default=Path("plots/afrc"), type=Path)
     parser.add_argument("--refresh", action="store_true", help="download the data from W&B again")
+    parser.add_argument("--datasets", nargs="+", choices=DATASETS, default=list(DATASETS), help="datasets to refresh")
     args = parser.parse_args()
     args.output_dir.mkdir(parents=True, exist_ok=True)
 
     metric = f"{args.metric}_acc"
     curve_metric = "train_acc" if args.metric == "train" else "val_acc"
-    methods = METHODS if args.metric == "train" else METHODS | RESIDUAL
     train_csv = args.output_dir / "afrc_final_train_acc.csv"
     runs_csv = args.output_dir / f"afrc_final_{metric}.csv"
     assert args.metric == "train" or train_csv.exists(), "Run with --metric train first: it selects the pairs."
     if args.refresh or not runs_csv.exists():
-        write_csv(runs_csv, [*FIELDS, metric], fetch_runs(methods, metric))
+        kept = read_runs(runs_csv, metric) if runs_csv.exists() else []
+        kept = [run for run in kept if run["dataset"] not in args.datasets]
+        fetched = fetch_runs(args.datasets if runs_csv.exists() else list(DATASETS))
+        rows = sorted([*kept, *fetched], key=lambda r: (*config_key(r), r["method"], r["seed"]))
+        write_csv(runs_csv, [*FIELDS, metric], rows)
     runs = read_runs(runs_csv, metric)
 
     picks = select_pairs(read_runs(train_csv, "train_acc"))
     paired = [run for run in runs if config_key(run) in {key for _, key in picks}]
     curves_csv = args.output_dir / f"afrc_epoch_{curve_metric}.csv"
     if args.refresh or not curves_csv.exists():
-        with ThreadPoolExecutor(8) as pool:
-            fetched = pool.map(lambda r: fetch_epochs(r["run_id"], curve_metric), paired)
+        with ThreadPoolExecutor(16) as pool:
+            fetched = pool.map(lambda r: fetch_epochs(r["run_id"], wandb_key(curve_metric, r["dataset"])), paired)
             rows = [
                 {"run_id": run["run_id"], "epoch": epoch, curve_metric: acc}
                 for run, epochs in zip(paired, fetched)
@@ -393,14 +418,16 @@ def main() -> None:
     if args.metric == "train":
         for run in paired:
             last = curves[run["run_id"]][max(curves[run["run_id"]])]
-            assert abs(last - run["train_acc"]) < 1e-6, f"{run['run_id']}: history and final accuracy differ"
+            assert np.isclose(last, run["train_acc"], rtol=0, atol=1e-6, equal_nan=True), (
+                f"{run['run_id']}: history and final accuracy differ"
+            )
 
     others = [d for d in DATASETS if d not in FOCUS]
     stem = f"afrc_depth_{metric}"
-    plot_depth(runs, methods, metric, FOCUS, 0.0, args.output_dir / f"{stem}_focus")
-    plot_depth(runs, methods, metric, others, 0.0, args.output_dir / f"{stem}_other")
-    plot_depth(runs, methods, metric, ["amazon_ratings", *others], 0.5, args.output_dir / f"{stem}_dropout")
-    plot_curves(runs, methods, metric, picks, curves, args.output_dir / f"afrc_epoch_{curve_metric}")
+    plot_depth(runs, metric, FOCUS, 0.0, args.output_dir / f"{stem}_focus")
+    plot_depth(runs, metric, others, 0.0, args.output_dir / f"{stem}_other")
+    plot_depth(runs, metric, ["amazon_ratings", *others], 0.5, args.output_dir / f"{stem}_dropout")
+    plot_curves(runs, metric, picks, curves, args.output_dir / f"afrc_epoch_{curve_metric}")
 
 
 if __name__ == "__main__":
