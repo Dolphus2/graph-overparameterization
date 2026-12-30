@@ -1,0 +1,35 @@
+\begin{table}[h]
+  \centering\small
+  \caption{\textbf{Diagnostics of interpolation.} (a) Median Spearman $\rho$ between final-epoch metric and final training accuracy within (dataset $\times$ architecture $\times$ dropout) groups ($n=15$; the three main datasets, $p\in\{0,0.5\}$), pooled over interventions, depths and seeds, 95\% cluster-bootstrap CIs (clusters: dataset $\times$ architecture). Diverged runs excluded. Identity path: Residual, Mirrored or GraphCON. Zero fraction is $\approx0$ by construction with BN. (b) AUC for predicting that a run interpolates (final training accuracy $\geq0.99$), main datasets, $p=0$, depth $\geq16$, averaged over dataset $\times$ architecture $\times$ depth strata (weighted by size). The $g_0$ rows exclude runs with non-finite gradients. On Peptides-func, training accuracy is average precision. Its $p=0.5$ runs did not log it and are left out.}
+  \label{tab:app-diagnostics-dropout-main-ap}
+  \begin{tabular}{lcccc}
+    \multicolumn{5}{l}{\emph{(a) Correlation with training accuracy}}\\
+    \toprule
+    metric & all models & without BN & with BN & BN + identity path \\
+    \midrule
+    Effective rank          & $+0.74$ [$+0.71,+0.82$] & $+0.86$ [$+0.80,+0.90$] & $+0.52$ [$+0.32,+0.63$] & $+0.08$ [$-0.10,+0.56$] \\
+    Zero fraction           & $-0.46$ [$-0.68,-0.40$] & $-0.65$ [$-0.67,-0.48$] & -- & -- \\
+    Dirichlet energy        & $+0.41$ [$+0.34,+0.56$] & $+0.48$ [$+0.18,+0.59$] & $+0.48$ [$+0.14,+0.70$] & $+0.51$ [$-0.08,+0.54$] \\
+    DE$/\lVert h\rVert^2$   & $+0.27$ [$-0.06,+0.51$] & $+0.21$ [$-0.46,+0.36$] & $+0.14$ [$-0.02,+0.47$] & $+0.18$ [$-0.29,+0.28$] \\
+    Feature norm            & $+0.43$ [$+0.35,+0.66$] & $+0.43$ [$+0.14,+0.66$] & $+0.50$ [$+0.35,+0.70$] & $+0.59$ [$+0.01,+0.63$] \\
+    MAD                     & $+0.48$ [$+0.30,+0.59$] & $+0.42$ [$+0.28,+0.44$] & $+0.53$ [$+0.24,+0.55$] & $+0.47$ [$+0.08,+0.57$] \\
+    \bottomrule
+  \end{tabular}
+
+  \vspace{1.2em}
+
+  \begin{tabular}{lc}
+    \multicolumn{2}{l}{\emph{(b) Predicting interpolation (AUC)}}\\
+    \toprule
+    predictor & AUC \\
+    \midrule
+    Family label: number of \{BN, identity path\} (0/1/2) & 0.92 \\
+    Effective rank, final epoch                         & 0.81 \\
+    \quad within BN + identity path                     & 0.38 \\
+    $-|g_0|$ (gradient ratio at init.)                  & 0.74 \\
+    \quad within BN + identity path                     & 0.66 \\
+    \midrule
+    \emph{Reference:} training accuracy at 10\% of the budget & 0.98 \\
+    \bottomrule
+  \end{tabular}
+\end{table}

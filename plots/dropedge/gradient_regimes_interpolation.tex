@@ -1,0 +1,17 @@
+% Needs booktabs.
+\begin{table}[ht]
+\centering
+\small
+\caption{Share of runs at depth $\geq 16$ that interpolate, by gradient regime at initialization (Table~\ref{tab:gradregimes}). Runs with undefined training AP are excluded.}
+\label{tab:gradinterpolation}
+\begin{tabular}{lrrr}
+\toprule
+Regime & All runs & Without BN & With BN \\
+\midrule
+Vanishing & 0\% (0/212) & 0\% (0/212) & -- \\
+Balanced & 25\% (129/518) & 7\% (17/249) & 42\% (112/269) \\
+Exploding & 6\% (17/280) & 17\% (1/6) & 6\% (16/274) \\
+Non-finite & 0\% (0/105) & 0\% (0/99) & 0\% (0/6) \\
+\bottomrule
+\end{tabular}
+\end{table}

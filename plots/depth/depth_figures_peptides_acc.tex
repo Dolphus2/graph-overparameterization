@@ -1,0 +1,14 @@
+% Needs graphicx. Figure paths are relative to the repository root.
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\linewidth]{plots/depth/depth_train_acc_focus_p0_peptides_acc.pdf}
+    \caption{As Figure~\ref{fig:depth-train}, with per-label accuracy instead of AP on Peptides-func. Predicting no labels already gives about $0.86$.}
+    \label{fig:depth-train-acc}
+\end{figure}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\linewidth]{plots/depth/depth_test_acc_final_focus_p0_peptides_acc.pdf}
+    \caption{As Figure~\ref{fig:depth-test}, with per-label accuracy instead of AP on Peptides-func. Non-finite outputs count as negative predictions.}
+    \label{fig:depth-test-acc}
+\end{figure}

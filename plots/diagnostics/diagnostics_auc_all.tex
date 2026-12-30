@@ -1,0 +1,14 @@
+\begin{tabular}{lcc}
+    \multicolumn{3}{l}{\emph{(b) Predicting interpolation (AUC), all seven datasets, $p=0$}}\\
+    \toprule
+    predictor & Peptides-func: AP & Peptides-func: accuracy \\
+    \midrule
+    Family label: number of \{BN, identity path\} (0/1/2) & 0.82 & 0.82 \\
+    Effective rank, final epoch & 0.81 & 0.81 \\
+    \quad within BN + identity path & 0.38 & 0.42 \\
+    $-|g_0|$ (gradient ratio at init.) & 0.69 & 0.68 \\
+    \quad within BN + identity path & 0.72 & 0.74 \\
+    \midrule
+    \emph{Reference:} training accuracy at 10\% of the budget & 0.90 & 0.91 \\
+    \bottomrule
+\end{tabular}

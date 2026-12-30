@@ -1,0 +1,22 @@
+% Requires \usepackage{booktabs}.
+\begin{table}[t]
+\centering
+\caption{Rank collapse at initialization by depth (train mode). A run is collapsed if its effective rank is at most 3. Non-finite runs are excluded.}
+\label{tab:init-collapse-train-by-depth}
+\begin{tabular}{lrrrrrr}
+\toprule
+ & \multicolumn{3}{c}{Collapse rate} & \multicolumn{3}{c}{Mean effective rank} \\
+\cmidrule(lr){2-4} \cmidrule(lr){5-7}
+Depth & Amazon-ratings & ogbn-arxiv & Peptides-func & Amazon-ratings & ogbn-arxiv & Peptides-func \\
+\midrule
+2 & 0.0\% & 0.0\% & 6.8\% & 81.0 & 60.8 & 24.5 \\
+4 & 0.0\% & 6.0\% & 13.7\% & 71.8 & 56.7 & 33.1 \\
+8 & 0.0\% & 12.8\% & 21.4\% & 63.0 & 52.9 & 42.6 \\
+16 & 16.2\% & 22.2\% & 27.4\% & 56.2 & 49.5 & 50.1 \\
+32 & 22.2\% & 20.4\% & 29.9\% & 52.4 & 56.1 & 52.0 \\
+64 & 26.3\% & 30.6\% & 32.5\% & 59.1 & 52.9 & 51.3 \\
+\midrule
+All & 10.4\% & 14.8\% & 21.9\% & 64.0 & 54.8 & 42.3 \\
+\bottomrule
+\end{tabular}
+\end{table}

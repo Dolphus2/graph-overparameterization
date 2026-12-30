@@ -1,0 +1,225 @@
+table,part,row,column,value,low,high,groups,runs
+diagnostics_all_ap,a,effective_rank,all models,0.7026394142066372,0.44035703933387954,0.739204430461261,21,
+diagnostics_all_ap,a,effective_rank,without BN,0.7339272590926135,0.5987097289758749,0.8435041410530473,21,
+diagnostics_all_ap,a,effective_rank,with BN,0.38057288022151586,0.14898880397516803,0.5405530911942241,21,
+diagnostics_all_ap,a,effective_rank,BN + identity path,0.04067819981796424,-0.3924289534197943,0.11897814052279879,17,
+diagnostics_all_ap,a,zero_fraction,all models,-0.4009179068823402,-0.5598823479827406,-0.24207647874219557,21,
+diagnostics_all_ap,a,zero_fraction,without BN,-0.6625980371312574,-0.7169105495997848,-0.5943543986840012,21,
+diagnostics_all_ap,a,dirichlet_energy,all models,0.22453302359877733,-0.0002578980629759804,0.4499885661939144,21,
+diagnostics_all_ap,a,dirichlet_energy,without BN,0.44634970358938947,0.21317469465402844,0.5908271466066742,21,
+diagnostics_all_ap,a,dirichlet_energy,with BN,0.3394092225049938,-0.017330722795567723,0.4788764503511515,21,
+diagnostics_all_ap,a,dirichlet_energy,BN + identity path,0.375773818750546,0.16304411849420572,0.543028688256529,17,
+diagnostics_all_ap,a,de_normalized,all models,0.07547964253117356,-0.13930172545186806,0.26869927455543396,21,
+diagnostics_all_ap,a,de_normalized,without BN,0.016621358190061802,-0.2711863184206903,0.1770263135958209,21,
+diagnostics_all_ap,a,de_normalized,with BN,-0.0769944747466772,-0.2530417553250179,0.191344090977376,21,
+diagnostics_all_ap,a,de_normalized,BN + identity path,0.15423092289992435,-0.23045881075691435,0.40518441049341153,17,
+diagnostics_all_ap,a,feature_norm,all models,0.1845332992825736,0.11203171741376743,0.430914980946397,21,
+diagnostics_all_ap,a,feature_norm,without BN,0.44529036503333647,0.20604151824547173,0.6210093738282716,21,
+diagnostics_all_ap,a,feature_norm,with BN,0.39857930952786097,0.22352158844420109,0.5481141892461129,21,
+diagnostics_all_ap,a,feature_norm,BN + identity path,0.46208654251569237,0.12779133611708016,0.6126365917164396,17,
+diagnostics_all_ap,a,mad,all models,0.39596304367534507,0.2420819882239194,0.46395985019929376,21,
+diagnostics_all_ap,a,mad,without BN,0.19982002249718786,0.09892088439322144,0.4352465518401621,21,
+diagnostics_all_ap,a,mad,with BN,0.2445306936333856,0.10734463276836158,0.4878125613149138,21,
+diagnostics_all_ap,a,mad,BN + identity path,0.07681159420289854,-0.1348890543242445,0.3706822498845138,17,
+diagnostics_all_ap,b,family,all models,0.9241632239139457,,,20,827
+diagnostics_all_ap,b,effective_rank,all models,0.810863911855745,,,20,825
+diagnostics_all_ap,b,effective_rank,BN + identity path,0.3800925925925926,,,13,108
+diagnostics_all_ap,b,g0,all models,0.736086755421853,,,20,722
+diagnostics_all_ap,b,g0,BN + identity path,0.6628086419753086,,,13,108
+diagnostics_all_ap,b,early,all models,0.983055183862349,,,20,827
+diagnostics_all_acc,a,effective_rank,all models,0.7026394142066372,0.44035703933387954,0.7310873520495101,21,
+diagnostics_all_acc,a,effective_rank,without BN,0.7173393325834271,0.5987097289758749,0.8181634191718749,21,
+diagnostics_all_acc,a,effective_rank,with BN,0.38057288022151586,0.14898880397516803,0.5357490746152347,21,
+diagnostics_all_acc,a,effective_rank,BN + identity path,0.04067819981796424,-0.3924289534197943,0.11897814052279879,17,
+diagnostics_all_acc,a,zero_fraction,all models,-0.39256202675772844,-0.5598823479827406,-0.24207647874219557,21,
+diagnostics_all_acc,a,zero_fraction,without BN,-0.6625980371312574,-0.7169105495997848,-0.5943543986840012,21,
+diagnostics_all_acc,a,dirichlet_energy,all models,0.22453302359877733,-0.0002578980629759804,0.4499885661939144,21,
+diagnostics_all_acc,a,dirichlet_energy,without BN,0.44634970358938947,0.21317469465402844,0.49531600126809694,21,
+diagnostics_all_acc,a,dirichlet_energy,with BN,0.3394092225049938,-0.017330722795567723,0.4788764503511515,21,
+diagnostics_all_acc,a,dirichlet_energy,BN + identity path,0.375773818750546,0.16304411849420572,0.543028688256529,17,
+diagnostics_all_acc,a,de_normalized,all models,0.07547964253117356,-0.13930172545186806,0.26869927455543396,21,
+diagnostics_all_acc,a,de_normalized,without BN,0.016621358190061802,-0.2711863184206903,0.1770263135958209,21,
+diagnostics_all_acc,a,de_normalized,with BN,-0.0769944747466772,-0.2530417553250179,0.191344090977376,21,
+diagnostics_all_acc,a,de_normalized,BN + identity path,0.15423092289992435,-0.23045881075691435,0.40518441049341153,17,
+diagnostics_all_acc,a,feature_norm,all models,0.1845332992825736,0.11203171741376743,0.42613507936156386,21,
+diagnostics_all_acc,a,feature_norm,without BN,0.44529036503333647,0.20604151824547173,0.6004559430071241,21,
+diagnostics_all_acc,a,feature_norm,with BN,0.39857930952786097,0.22352158844420109,0.5481141892461129,21,
+diagnostics_all_acc,a,feature_norm,BN + identity path,0.46208654251569237,0.12779133611708016,0.6126365917164396,17,
+diagnostics_all_acc,a,mad,all models,0.39596304367534507,0.2420819882239194,0.42851945662669416,21,
+diagnostics_all_acc,a,mad,without BN,0.18308360641656019,0.09892088439322144,0.4352465518401621,21,
+diagnostics_all_acc,a,mad,with BN,0.20961019205383669,0.1018578323000425,0.4878125613149138,21,
+diagnostics_all_acc,a,mad,BN + identity path,0.021080368906455864,-0.1348890543242445,0.3706822498845138,17,
+diagnostics_all_acc,b,family,all models,0.9224968363247338,,,21,880
+diagnostics_all_acc,b,effective_rank,all models,0.8095578935185503,,,21,869
+diagnostics_all_acc,b,effective_rank,BN + identity path,0.43781512605042017,,,14,119
+diagnostics_all_acc,b,g0,all models,0.7093850495812923,,,21,775
+diagnostics_all_acc,b,g0,BN + identity path,0.6925906183368871,,,15,134
+diagnostics_all_acc,b,early,all models,0.9873810221727484,,,21,880
+diagnostics_main_ap,a,effective_rank,all models,0.739204430461261,0.7026394142066372,0.8917382133974284,9,
+diagnostics_main_ap,a,effective_rank,without BN,0.8911818393334565,0.7700596357901336,0.9254087998781356,9,
+diagnostics_main_ap,a,effective_rank,with BN,0.5405530911942241,0.32176453655913956,0.7568073850949362,9,
+diagnostics_main_ap,a,effective_rank,BN + identity path,0.07685174041144752,-0.3924289534197943,0.6849802371541501,9,
+diagnostics_main_ap,a,zero_fraction,all models,-0.41684958677432227,-0.6517029615713726,-0.31737164180314087,9,
+diagnostics_main_ap,a,zero_fraction,without BN,-0.6415432622406761,-0.6796357811810673,-0.23335214432339585,9,
+diagnostics_main_ap,a,dirichlet_energy,all models,0.4141890840847622,-0.040433311421885686,0.7938832517171225,9,
+diagnostics_main_ap,a,dirichlet_energy,without BN,0.5908271466066742,0.136043423035561,0.7346351706036746,9,
+diagnostics_main_ap,a,dirichlet_energy,with BN,0.29724398233869825,-0.10124724371912186,0.7039046823130128,9,
+diagnostics_main_ap,a,dirichlet_energy,BN + identity path,0.48993992536175174,-0.38537549407114624,0.7665592962274357,9,
+diagnostics_main_ap,a,de_normalized,all models,0.26869927455543396,-0.4367879682038764,0.5670850891970642,9,
+diagnostics_main_ap,a,de_normalized,without BN,0.21433082806367748,-0.4902763762940864,0.48551631046119237,9,
+diagnostics_main_ap,a,de_normalized,with BN,-0.019935926668021943,-0.2530417553250179,0.46954275900084474,9,
+diagnostics_main_ap,a,de_normalized,BN + identity path,-0.23045881075691435,-0.5178125582184833,0.4476695591758219,9,
+diagnostics_main_ap,a,feature_norm,all models,0.43156718518650056,0.013615204872035472,0.7261600000840003,9,
+diagnostics_main_ap,a,feature_norm,without BN,0.6210093738282716,0.14236788583540674,0.9168511673515165,9,
+diagnostics_main_ap,a,feature_norm,with BN,0.5039263288824949,0.13227382397458373,0.700368053730963,9,
+diagnostics_main_ap,a,feature_norm,BN + identity path,0.6005964899343101,-0.010753931544865867,0.7838667320980971,9,
+diagnostics_main_ap,a,mad,all models,0.5389805538668715,0.39596304367534507,0.6098833022077298,9,
+diagnostics_main_ap,a,mad,without BN,0.4352465518401621,0.2850393630086465,0.502992125984252,9,
+diagnostics_main_ap,a,mad,with BN,0.5141599849648938,0.10734463276836158,0.6609553292085772,9,
+diagnostics_main_ap,a,mad,BN + identity path,0.3186428444079875,-0.24479648473635524,0.6440869366906941,9,
+diagnostics_main_ap,b,family,all models,0.9241632239139457,,,20,827
+diagnostics_main_ap,b,effective_rank,all models,0.810863911855745,,,20,825
+diagnostics_main_ap,b,effective_rank,BN + identity path,0.3800925925925926,,,13,108
+diagnostics_main_ap,b,g0,all models,0.736086755421853,,,20,722
+diagnostics_main_ap,b,g0,BN + identity path,0.6628086419753086,,,13,108
+diagnostics_main_ap,b,early,all models,0.983055183862349,,,20,827
+diagnostics_main_acc,a,effective_rank,all models,0.7310873520495101,0.7026394142066372,0.8375092867246694,9,
+diagnostics_main_acc,a,effective_rank,without BN,0.8714752161357872,0.7700596357901336,0.9254087998781356,9,
+diagnostics_main_acc,a,effective_rank,with BN,0.5357490746152347,0.32176453655913956,0.7420087218450748,9,
+diagnostics_main_acc,a,effective_rank,BN + identity path,0.07685174041144752,-0.3924289534197943,0.6492830712303423,9,
+diagnostics_main_acc,a,zero_fraction,all models,-0.41684958677432227,-0.6517029615713726,-0.31737164180314087,9,
+diagnostics_main_acc,a,zero_fraction,without BN,-0.6415432622406761,-0.6796357811810673,-0.18578673163746534,9,
+diagnostics_main_acc,a,dirichlet_energy,all models,0.38694124623047405,-0.010988342396548601,0.7938832517171225,9,
+diagnostics_main_acc,a,dirichlet_energy,without BN,0.49531600126809694,0.136043423035561,0.711838833360136,9,
+diagnostics_main_acc,a,dirichlet_energy,with BN,0.2785144566301097,-0.10124724371912186,0.7039046823130128,9,
+diagnostics_main_acc,a,dirichlet_energy,BN + identity path,0.48993992536175174,-0.3874835309617918,0.7665592962274357,9,
+diagnostics_main_acc,a,de_normalized,all models,0.26869927455543396,-0.4367879682038764,0.5670850891970642,9,
+diagnostics_main_acc,a,de_normalized,without BN,0.21433082806367748,-0.4902763762940864,0.3882394584408349,9,
+diagnostics_main_acc,a,de_normalized,with BN,-0.019935926668021943,-0.2530417553250179,0.46954275900084474,9,
+diagnostics_main_acc,a,de_normalized,BN + identity path,-0.23045881075691435,-0.5123847167325428,0.4476695591758219,9,
+diagnostics_main_acc,a,feature_norm,all models,0.43156718518650056,0.04758715813273552,0.7261600000840003,9,
+diagnostics_main_acc,a,feature_norm,without BN,0.6004559430071241,0.14236788583540674,0.9168511673515165,9,
+diagnostics_main_acc,a,feature_norm,with BN,0.5290053799697283,0.16438879647529558,0.700368053730963,9,
+diagnostics_main_acc,a,feature_norm,BN + identity path,0.6005964899343101,-0.0021970397779833488,0.7838667320980971,9,
+diagnostics_main_acc,a,mad,all models,0.5389805538668715,0.39596304367534507,0.6098833022077298,9,
+diagnostics_main_acc,a,mad,without BN,0.4352465518401621,0.2850393630086465,0.47905774089932285,9,
+diagnostics_main_acc,a,mad,with BN,0.5141599849648938,0.08745073356411753,0.6609553292085772,9,
+diagnostics_main_acc,a,mad,BN + identity path,0.3186428444079875,-0.25832562442183166,0.6440869366906941,9,
+diagnostics_main_acc,b,family,all models,0.9224968363247338,,,21,880
+diagnostics_main_acc,b,effective_rank,all models,0.8095578935185503,,,21,869
+diagnostics_main_acc,b,effective_rank,BN + identity path,0.43781512605042017,,,14,119
+diagnostics_main_acc,b,g0,all models,0.7093850495812923,,,21,775
+diagnostics_main_acc,b,g0,BN + identity path,0.6925906183368871,,,15,134
+diagnostics_main_acc,b,early,all models,0.9873810221727484,,,21,880
+diagnostics_dropout_all_ap,a,effective_rank,all models,0.709199399712619,0.5742315897624828,0.7611259801074542,39,
+diagnostics_dropout_all_ap,a,effective_rank,without BN,0.8037556043501005,0.7176123905176668,0.8425697628067436,39,
+diagnostics_dropout_all_ap,a,effective_rank,with BN,0.24210365245732704,0.04294705410165259,0.49857326507165406,36,
+diagnostics_dropout_all_ap,a,effective_rank,BN + identity path,0.011428555726176593,-0.2555230106954245,0.11897814052279879,32,
+diagnostics_dropout_all_ap,a,zero_fraction,all models,-0.5598823479827406,-0.6653057552928138,-0.41353123957204235,39,
+diagnostics_dropout_all_ap,a,zero_fraction,without BN,-0.6625980371312574,-0.7005136200566722,-0.637563246776829,39,
+diagnostics_dropout_all_ap,a,dirichlet_energy,all models,0.38534900539771566,0.21405012822259087,0.4797712445102012,39,
+diagnostics_dropout_all_ap,a,dirichlet_energy,without BN,0.44634970358938947,0.2484821489911987,0.5500207423678253,39,
+diagnostics_dropout_all_ap,a,dirichlet_energy,with BN,0.40571119834479674,0.13848133848133848,0.49576869620301073,36,
+diagnostics_dropout_all_ap,a,dirichlet_energy,BN + identity path,0.42228369275336947,0.2528445383311202,0.5094606812701825,32,
+diagnostics_dropout_all_ap,a,de_normalized,all models,0.07547964253117356,-0.059251197213757066,0.26869927455543396,39,
+diagnostics_dropout_all_ap,a,de_normalized,without BN,0.016621358190061802,-0.2711863184206903,0.21433082806367748,39,
+diagnostics_dropout_all_ap,a,de_normalized,with BN,0.06833720823100382,-0.1279854082474719,0.2215608020385857,36,
+diagnostics_dropout_all_ap,a,de_normalized,BN + identity path,0.16480019051400158,0.02338678655003629,0.2554910084784494,32,
+diagnostics_dropout_all_ap,a,feature_norm,all models,0.35810593601493423,0.18037024943082597,0.44619076687238024,39,
+diagnostics_dropout_all_ap,a,feature_norm,without BN,0.4310776766546877,0.21115293746592573,0.5507502529694004,39,
+diagnostics_dropout_all_ap,a,feature_norm,with BN,0.4315954881867079,0.26156125968519156,0.5856674732623839,36,
+diagnostics_dropout_all_ap,a,feature_norm,BN + identity path,0.4633491046806236,0.27267776618496026,0.6066165408253749,32,
+diagnostics_dropout_all_ap,a,mad,all models,0.2743641307723287,0.1570256297032253,0.42851945662669416,39,
+diagnostics_dropout_all_ap,a,mad,without BN,0.14721863069256638,-0.04625286232183988,0.3203116100078487,39,
+diagnostics_dropout_all_ap,a,mad,with BN,0.2844522985532763,0.10734463276836158,0.4878125613149138,36,
+diagnostics_dropout_all_ap,a,mad,BN + identity path,0.16764374561865691,-0.1100478233771152,0.4098831152145961,32,
+diagnostics_dropout_all_ap,b,family,all models,0.9241632239139457,,,20,827
+diagnostics_dropout_all_ap,b,effective_rank,all models,0.810863911855745,,,20,825
+diagnostics_dropout_all_ap,b,effective_rank,BN + identity path,0.3800925925925926,,,13,108
+diagnostics_dropout_all_ap,b,g0,all models,0.736086755421853,,,20,722
+diagnostics_dropout_all_ap,b,g0,BN + identity path,0.6628086419753086,,,13,108
+diagnostics_dropout_all_ap,b,early,all models,0.983055183862349,,,20,827
+diagnostics_dropout_all_acc,a,effective_rank,all models,0.7118178382760754,0.6548487363371759,0.7693229976021472,42,
+diagnostics_dropout_all_acc,a,effective_rank,without BN,0.8052943043350922,0.7439260963605739,0.8317201170865327,42,
+diagnostics_dropout_all_acc,a,effective_rank,with BN,0.32176453655913956,0.10905219231779519,0.5357490746152347,39,
+diagnostics_dropout_all_acc,a,effective_rank,BN + identity path,0.04067819981796424,-0.20401726839614603,0.38091258775570724,35,
+diagnostics_dropout_all_acc,a,zero_fraction,all models,-0.5556779309348929,-0.6495093789231374,-0.41684958677432227,42,
+diagnostics_dropout_all_acc,a,zero_fraction,without BN,-0.65467357061022,-0.6901734903611716,-0.5943543986840012,42,
+diagnostics_dropout_all_acc,a,dirichlet_energy,all models,0.3861451258140949,0.23008370136588965,0.5040755169313754,42,
+diagnostics_dropout_all_acc,a,dirichlet_energy,without BN,0.45169865560159617,0.29250474647205926,0.506931060374645,42,
+diagnostics_dropout_all_acc,a,dirichlet_energy,with BN,0.4482181779280411,0.2785144566301097,0.5026146887365966,39,
+diagnostics_dropout_all_acc,a,dirichlet_energy,BN + identity path,0.45822192513368987,0.35287453002165803,0.5094606812701825,35,
+diagnostics_dropout_all_acc,a,de_normalized,all models,0.08003566188937981,-0.054415683927727006,0.30979399292176246,42,
+diagnostics_dropout_all_acc,a,de_normalized,without BN,0.04411717904872167,-0.2575323495199225,0.2502982474181844,42,
+diagnostics_dropout_all_acc,a,de_normalized,with BN,0.11003418316479137,-0.0769944747466772,0.32259402325672615,39,
+diagnostics_dropout_all_acc,a,de_normalized,BN + identity path,0.19555798265336946,0.06151354130113247,0.30737841335329524,35,
+diagnostics_dropout_all_acc,a,feature_norm,all models,0.3873584479518962,0.2391402697165439,0.46081434855825987,42,
+diagnostics_dropout_all_acc,a,feature_norm,without BN,0.4381840208440121,0.25405412250878195,0.5599665673707749,42,
+diagnostics_dropout_all_acc,a,feature_norm,with BN,0.46973473845907376,0.2758562880184671,0.6273536533257372,39,
+diagnostics_dropout_all_acc,a,feature_norm,BN + identity path,0.4718320786167903,0.33319739822095806,0.6218429327623469,35,
+diagnostics_dropout_all_acc,a,mad,all models,0.2888012577734835,0.14162750569206373,0.42889581224573414,42,
+diagnostics_dropout_all_acc,a,mad,without BN,0.15609750432266115,-0.02372795718866786,0.3203116100078487,42,
+diagnostics_dropout_all_acc,a,mad,with BN,0.2894820459174591,0.13017285130269077,0.4878125613149138,39,
+diagnostics_dropout_all_acc,a,mad,BN + identity path,0.18319327731092436,-0.059091731670354024,0.37243359673059495,35,
+diagnostics_dropout_all_acc,b,family,all models,0.9224968363247338,,,21,880
+diagnostics_dropout_all_acc,b,effective_rank,all models,0.8095578935185503,,,21,869
+diagnostics_dropout_all_acc,b,effective_rank,BN + identity path,0.43781512605042017,,,14,119
+diagnostics_dropout_all_acc,b,g0,all models,0.7093850495812923,,,21,775
+diagnostics_dropout_all_acc,b,g0,BN + identity path,0.6925906183368871,,,15,134
+diagnostics_dropout_all_acc,b,early,all models,0.9873810221727484,,,21,880
+diagnostics_dropout_main_ap,a,effective_rank,all models,0.739204430461261,0.7051354692077292,0.8249567455945997,15,
+diagnostics_dropout_main_ap,a,effective_rank,without BN,0.861628817321954,0.7981129370034814,0.895191219629233,15,
+diagnostics_dropout_main_ap,a,effective_rank,with BN,0.5239162257390304,0.32176453655913956,0.6307961963202382,15,
+diagnostics_dropout_main_ap,a,effective_rank,BN + identity path,0.07685174041144752,-0.10174402028477894,0.5629776021080368,15,
+diagnostics_dropout_main_ap,a,zero_fraction,all models,-0.4582574397541915,-0.6789085490142549,-0.3965719206898263,15,
+diagnostics_dropout_main_ap,a,zero_fraction,without BN,-0.6495818220514713,-0.6694914649173217,-0.480248408952542,15,
+diagnostics_dropout_main_ap,a,dirichlet_energy,all models,0.4141890840847622,0.33718921906431376,0.5603465616736814,15,
+diagnostics_dropout_main_ap,a,dirichlet_energy,without BN,0.4776314328841831,0.176905129278454,0.5913280839895014,15,
+diagnostics_dropout_main_ap,a,dirichlet_energy,with BN,0.4788764503511515,0.13848133848133848,0.7039046823130128,15,
+diagnostics_dropout_main_ap,a,dirichlet_energy,BN + identity path,0.5084876076546837,-0.08420521420058885,0.543028688256529,15,
+diagnostics_dropout_main_ap,a,de_normalized,all models,0.26869927455543396,-0.059251197213757066,0.509989780233198,15,
+diagnostics_dropout_main_ap,a,de_normalized,without BN,0.21433082806367748,-0.46060626060854837,0.3615508061492314,15,
+diagnostics_dropout_main_ap,a,de_normalized,with BN,0.1413117789488677,-0.019935926668021943,0.46954275900084474,15,
+diagnostics_dropout_main_ap,a,de_normalized,BN + identity path,0.17536945812807878,-0.2895467160037003,0.2797535986600154,15,
+diagnostics_dropout_main_ap,a,feature_norm,all models,0.43156718518650056,0.35158841269124425,0.6554256836696972,15,
+diagnostics_dropout_main_ap,a,feature_norm,without BN,0.4310776766546877,0.14236788583540674,0.6558290213723286,15,
+diagnostics_dropout_main_ap,a,feature_norm,with BN,0.5039263288824949,0.34567591903739103,0.700368053730963,15,
+diagnostics_dropout_main_ap,a,feature_norm,BN + identity path,0.5856674732623839,0.010810810810810811,0.6310492738082543,15,
+diagnostics_dropout_main_ap,a,mad,all models,0.4841369574619133,0.30383549087560413,0.5933153622806461,15,
+diagnostics_dropout_main_ap,a,mad,without BN,0.42000449943757034,0.28158023328443815,0.44093210235386654,15,
+diagnostics_dropout_main_ap,a,mad,with BN,0.5321866527054537,0.2445306936333856,0.5525798128392134,15,
+diagnostics_dropout_main_ap,a,mad,BN + identity path,0.46560564397088416,0.07681159420289854,0.5666469033676591,15,
+diagnostics_dropout_main_ap,b,family,all models,0.9241632239139457,,,20,827
+diagnostics_dropout_main_ap,b,effective_rank,all models,0.810863911855745,,,20,825
+diagnostics_dropout_main_ap,b,effective_rank,BN + identity path,0.3800925925925926,,,13,108
+diagnostics_dropout_main_ap,b,g0,all models,0.736086755421853,,,20,722
+diagnostics_dropout_main_ap,b,g0,BN + identity path,0.6628086419753086,,,13,108
+diagnostics_dropout_main_ap,b,early,all models,0.983055183862349,,,20,827
+diagnostics_dropout_main_acc,a,effective_rank,all models,0.7635219696223647,0.7097858730236304,0.8337326695041645,18,
+diagnostics_dropout_main_acc,a,effective_rank,without BN,0.8371449399466382,0.8030310509895702,0.861628817321954,18,
+diagnostics_dropout_main_acc,a,effective_rank,with BN,0.5381510829047293,0.32176453655913956,0.7420087218450748,18,
+diagnostics_dropout_main_acc,a,effective_rank,BN + identity path,0.16264658261112755,-0.10174402028477894,0.6650533760270116,18,
+diagnostics_dropout_main_acc,a,zero_fraction,all models,-0.5048654768206184,-0.6517029615713726,-0.39256202675772844,18,
+diagnostics_dropout_main_acc,a,zero_fraction,without BN,-0.6395532545087526,-0.6664639480199399,-0.46322758109806694,18,
+diagnostics_dropout_main_acc,a,dirichlet_energy,all models,0.4389668543385046,0.38534900539771566,0.5603465616736814,18,
+diagnostics_dropout_main_acc,a,dirichlet_energy,without BN,0.4771430002550994,0.4214936265267588,0.5500207423678253,18,
+diagnostics_dropout_main_acc,a,dirichlet_energy,with BN,0.5000031264832884,0.3426731301137789,0.6554714027400841,18,
+diagnostics_dropout_main_acc,a,dirichlet_energy,BN + identity path,0.4992137665082177,0.45822192513368987,0.543028688256529,18,
+diagnostics_dropout_main_acc,a,de_normalized,all models,0.30979399292176246,-0.049580170641696945,0.5135134253986171,18,
+diagnostics_dropout_main_acc,a,de_normalized,without BN,0.23344946383798904,-0.2438783806191547,0.36345606217879767,18,
+diagnostics_dropout_main_acc,a,de_normalized,with BN,0.18948653086584122,0.07516087516087518,0.46954275900084474,18,
+diagnostics_dropout_main_acc,a,de_normalized,BN + identity path,0.23582586597292482,0.20496423511129394,0.3043940070485076,18,
+diagnostics_dropout_main_acc,a,feature_norm,all models,0.4337749413441105,0.36972324568923276,0.6149904833661766,18,
+diagnostics_dropout_main_acc,a,feature_norm,without BN,0.4909139648120441,0.21115293746592573,0.6145232461122081,18,
+diagnostics_dropout_main_acc,a,feature_norm,with BN,0.6065105632940606,0.372127614282626,0.737946046486908,18,
+diagnostics_dropout_main_acc,a,feature_norm,BN + identity path,0.6066165408253749,0.34567591903739103,0.6703577047252147,18,
+diagnostics_dropout_main_acc,a,mad,all models,0.4430735231682511,0.2574731614252508,0.5832608916168683,18,
+diagnostics_dropout_main_acc,a,mad,without BN,0.3656782762459169,0.22327830561859702,0.4599949216265947,18,
+diagnostics_dropout_main_acc,a,mad,with BN,0.5188119711955577,0.31342578568209073,0.5525798128392134,18,
+diagnostics_dropout_main_acc,a,mad,BN + identity path,0.36794211185916614,0.16997230710466005,0.5666469033676591,18,
+diagnostics_dropout_main_acc,b,family,all models,0.9224968363247338,,,21,880
+diagnostics_dropout_main_acc,b,effective_rank,all models,0.8095578935185503,,,21,869
+diagnostics_dropout_main_acc,b,effective_rank,BN + identity path,0.43781512605042017,,,14,119
+diagnostics_dropout_main_acc,b,g0,all models,0.7093850495812923,,,21,775
+diagnostics_dropout_main_acc,b,g0,BN + identity path,0.6925906183368871,,,15,134
+diagnostics_dropout_main_acc,b,early,all models,0.9873810221727484,,,21,880

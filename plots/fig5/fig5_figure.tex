@@ -1,0 +1,7 @@
+% Needs graphicx. Figure paths are relative to the repository root.
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\linewidth]{plots/fig5/fig5_all_runs_bn_identity_km.pdf}
+    \caption{All runs on the main datasets, grouped by BN and identity path (Residual, Mirrored, GraphCON). \textbf{Top:} median effective rank of the final layer during training, with 25--75\% bands; $n$ is the number of runs per group, in legend order. Runs contribute only while their rank is finite. \textbf{(a)} Share of runs starting collapsed (rank $\leq 3$, depth $\geq 8$) that have reached rank $\geq 10$; the legend gives the share at rank $\geq 10$ at the end of training. \textbf{(b)} $g_0$, the $\log_{10}$ ratio of first- to last-layer gradient norm at initialization; bars are medians, the gray band marks $|g_0| \leq 2$, and runs with non-finite gradients are omitted. \textbf{(c)} Share of runs that interpolate, excluding runs with undefined AP.}
+    \label{fig:gradinit}
+\end{figure}

@@ -1,0 +1,14 @@
+% Needs graphicx. Figure paths are relative to the repository root.
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\linewidth]{plots/depth/depth_train_acc_focus_p0.pdf}
+    \caption{Final training accuracy (average precision, AP, on Peptides-func) over depth. Lines show the mean over three seeds and bands one standard deviation; filled markers reach at least $0.99$ (dashed line). BN+Residual on Peptides-func is mostly missing at depths 32 and 64, where evaluation-mode outputs overflow and AP is undefined; the GAT point at depth 32 is a single seed.}
+    \label{fig:depth-train}
+\end{figure}
+
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\linewidth]{plots/depth/depth_test_acc_final_focus_p0.pdf}
+    \caption{Test accuracy (AP on Peptides-func) of the final-epoch weights over depth. Lines show the mean over three seeds and bands one standard deviation; filled markers reach a training score of at least $0.99$. Seeds with undefined AP are omitted: for BN+Residual on Peptides-func at depth 64, GraphConv and GCN show one seed and GAT two.}
+    \label{fig:depth-test}
+\end{figure}

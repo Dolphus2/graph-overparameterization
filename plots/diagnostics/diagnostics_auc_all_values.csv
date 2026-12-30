@@ -1,0 +1,109 @@
+scope,peptides_metric,predictor,subset,auc,strata,runs
+all,ap,family,all models,0.816461462156793,55,2096
+main,ap,family,all models,0.9241632239139457,20,827
+amazon_ratings,ap,family,all models,0.9476495726495727,6,252
+ogbn_arxiv,ap,family,all models,0.9110597095307965,9,376
+peptides_func,ap,family,all models,0.9191801160078455,5,199
+chameleon,ap,family,all models,0.43468280956848027,8,336
+chameleon_filtered,ap,family,all models,0.9044320281636293,9,236
+pubmed,ap,family,all models,0.7985089983177369,9,346
+roman_empire,ap,family,all models,0.8867143658810326,9,351
+all,acc,family,all models,0.8184352975661102,56,2149
+main,acc,family,all models,0.9224968363247338,21,880
+amazon_ratings,acc,family,all models,0.9476495726495727,6,252
+ogbn_arxiv,acc,family,all models,0.9110597095307965,9,376
+peptides_func,acc,family,all models,0.9144090193432299,6,252
+chameleon,acc,family,all models,0.43468280956848027,8,336
+chameleon_filtered,acc,family,all models,0.9044320281636293,9,236
+pubmed,acc,family,all models,0.7985089983177369,9,346
+roman_empire,acc,family,all models,0.8867143658810326,9,351
+all,ap,effective_rank,all models,0.8108798718777037,55,2081
+main,ap,effective_rank,all models,0.810863911855745,20,825
+amazon_ratings,ap,effective_rank,all models,0.7672558922558922,6,252
+ogbn_arxiv,ap,effective_rank,all models,0.8270234701735412,9,374
+peptides_func,ap,effective_rank,all models,0.8357159024502533,5,199
+chameleon,ap,effective_rank,all models,0.6847123146262314,8,330
+chameleon_filtered,ap,effective_rank,all models,0.7747593850644874,9,229
+pubmed,ap,effective_rank,all models,0.8263770845035721,9,346
+roman_empire,ap,effective_rank,all models,0.9378257887517146,9,351
+all,acc,effective_rank,all models,0.8103454567360622,56,2125
+main,acc,effective_rank,all models,0.8095578935185503,21,869
+amazon_ratings,acc,effective_rank,all models,0.7672558922558922,6,252
+ogbn_arxiv,acc,effective_rank,all models,0.8270234701735412,9,374
+peptides_func,acc,effective_rank,all models,0.8265454599762593,6,243
+chameleon,acc,effective_rank,all models,0.6847123146262314,8,330
+chameleon_filtered,acc,effective_rank,all models,0.7747593850644874,9,229
+pubmed,acc,effective_rank,all models,0.8263770845035721,9,346
+roman_empire,acc,effective_rank,all models,0.9378257887517146,9,351
+all,ap,effective_rank,BN + identity path,0.37623239436619715,18,142
+main,ap,effective_rank,BN + identity path,0.3800925925925926,13,108
+amazon_ratings,ap,effective_rank,BN + identity path,0.2,5,45
+ogbn_arxiv,ap,effective_rank,BN + identity path,0.38571428571428573,4,35
+peptides_func,ap,effective_rank,BN + identity path,0.6625,4,28
+chameleon,ap,effective_rank,BN + identity path,nan,0,0
+chameleon_filtered,ap,effective_rank,BN + identity path,0.0,3,16
+pubmed,ap,effective_rank,BN + identity path,0.6875,2,18
+roman_empire,ap,effective_rank,BN + identity path,nan,0,0
+all,acc,effective_rank,BN + identity path,0.4214052287581699,19,153
+main,acc,effective_rank,BN + identity path,0.43781512605042017,14,119
+amazon_ratings,acc,effective_rank,BN + identity path,0.2,5,45
+ogbn_arxiv,acc,effective_rank,BN + identity path,0.38571428571428573,4,35
+peptides_func,acc,effective_rank,BN + identity path,0.758974358974359,5,39
+chameleon,acc,effective_rank,BN + identity path,nan,0,0
+chameleon_filtered,acc,effective_rank,BN + identity path,0.0,3,16
+pubmed,acc,effective_rank,BN + identity path,0.6875,2,18
+roman_empire,acc,effective_rank,BN + identity path,nan,0,0
+all,ap,g0,all models,0.6938691415895398,54,1824
+main,ap,g0,all models,0.736086755421853,20,722
+amazon_ratings,ap,g0,all models,0.7513029665807444,6,216
+ogbn_arxiv,ap,g0,all models,0.8674629468757147,9,307
+peptides_func,ap,g0,all models,0.5168948338808677,5,199
+chameleon,ap,g0,all models,0.2526854964444634,7,255
+chameleon_filtered,ap,g0,all models,0.9448017950635752,9,191
+pubmed,ap,g0,all models,0.659061295310586,9,311
+roman_empire,ap,g0,all models,0.8240657088483175,9,345
+all,acc,g0,all models,0.684036276116273,55,1877
+main,acc,g0,all models,0.7093850495812923,21,775
+amazon_ratings,acc,g0,all models,0.7513029665807444,6,216
+ogbn_arxiv,acc,g0,all models,0.8674629468757147,9,307
+peptides_func,acc,g0,all models,0.4808763807667316,6,252
+chameleon,acc,g0,all models,0.2526854964444634,7,255
+chameleon_filtered,acc,g0,all models,0.9448017950635752,9,191
+pubmed,acc,g0,all models,0.659061295310586,9,311
+roman_empire,acc,g0,all models,0.8240657088483175,9,345
+all,ap,g0,BN + identity path,0.721537558685446,18,142
+main,ap,g0,BN + identity path,0.6628086419753086,13,108
+amazon_ratings,ap,g0,BN + identity path,0.7333333333333333,5,45
+ogbn_arxiv,ap,g0,BN + identity path,0.6571428571428571,4,35
+peptides_func,ap,g0,BN + identity path,0.556547619047619,4,28
+chameleon,ap,g0,BN + identity path,nan,0,0
+chameleon_filtered,ap,g0,BN + identity path,0.875,3,16
+pubmed,ap,g0,BN + identity path,0.9375,2,18
+roman_empire,ap,g0,BN + identity path,nan,0,0
+all,acc,g0,BN + identity path,0.7362032312925171,20,168
+main,acc,g0,BN + identity path,0.6925906183368871,15,134
+amazon_ratings,acc,g0,BN + identity path,0.7333333333333333,5,45
+ogbn_arxiv,acc,g0,BN + identity path,0.6571428571428571,4,35
+peptides_func,acc,g0,BN + identity path,0.6816137566137566,6,54
+chameleon,acc,g0,BN + identity path,nan,0,0
+chameleon_filtered,acc,g0,BN + identity path,0.875,3,16
+pubmed,acc,g0,BN + identity path,0.9375,2,18
+roman_empire,acc,g0,BN + identity path,nan,0,0
+all,ap,early,all models,0.9025469971367984,55,2096
+main,ap,early,all models,0.983055183862349,20,827
+amazon_ratings,ap,early,all models,1.0,6,252
+ogbn_arxiv,ap,early,all models,0.9827601140580793,9,376
+peptides_func,ap,early,all models,0.9621549455694716,5,199
+chameleon,ap,early,all models,0.5365514905149051,8,336
+chameleon_filtered,ap,early,all models,0.9691588611358906,9,236
+pubmed,ap,early,all models,0.9591376618960774,9,346
+roman_empire,ap,early,all models,0.9626422959756293,9,351
+all,acc,early,all models,0.906303940649877,56,2149
+main,acc,early,all models,0.9873810221727484,21,880
+amazon_ratings,acc,early,all models,1.0,6,252
+ogbn_arxiv,acc,early,all models,0.9827601140580793,9,376
+peptides_func,acc,early,all models,0.9816567326435747,6,252
+chameleon,acc,early,all models,0.5365514905149051,8,336
+chameleon_filtered,acc,early,all models,0.9691588611358906,9,236
+pubmed,acc,early,all models,0.9591376618960774,9,346
+roman_empire,acc,early,all models,0.9626422959756293,9,351

@@ -1,0 +1,8 @@
+% Needs graphicx. Figure paths are relative to the repository root.
+% Same captions as plots/depth/depth_figures.tex, plus the measurement mode of DropEdge.
+\begin{figure}[ht]
+    \centering
+    \includegraphics[width=\linewidth]{plots/dropedge/depth_train_acc_focus_p0.pdf}
+    \caption{Final training accuracy (average precision, AP, on Peptides-func) over depth. Lines show the mean over three seeds and bands one standard deviation; filled markers reach at least $0.99$ (dashed line). On Amazon-ratings and ogbn-arxiv, DropEdge is measured in evaluation mode on the full graph, and all other strategies in training mode. BN+Residual on Peptides-func is mostly missing at depths 32 and 64, where evaluation-mode outputs overflow and AP is undefined; the GAT point at depth 32 is a single seed.}
+    \label{fig:depth-train}
+\end{figure}
